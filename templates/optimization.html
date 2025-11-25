@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block title %}Optimization - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.optimization">Otimização</span>{% endblock %}
+{% block page_key %}nav.optimization{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Disk Optimization -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="hard-drive" class="w-5 h-5 text-blue-500"></i>
+            <span data-i18n="disk_optimization">Otimização de Disco</span>
+        </h3>
+        <div id="drives-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <p class="text-gray-500 col-span-full text-center py-4" data-i18n="loading">A carregar...</p>
+        </div>
+    </div>
+
+    <!-- Pagefile Management -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="database" class="w-5 h-5 text-purple-500"></i>
+            <span data-i18n="virtual_memory">Memória Virtual (Pagefile)</span>
+        </h3>
+        <div id="pagefile-info" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-blue-600" id="pf-ram">--</p>
+                    <p class="text-sm text-gray-500">RAM</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-purple-600" id="pf-current">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="current_pagefile">Pagefile Atual</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-green-600" id="pf-recommended">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="recommended">Recomendado</p>
+                </div>
+            </div>
+            <div id="pf-auto" class="hidden p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg text-yellow-700 dark:text-yellow-300 text-sm">
+                <i data-lucide="info" class="w-4 h-4 inline mr-1"></i>
+                <span data-i18n="pf_auto_managed">Pagefile é gerido automaticamente pelo Windows</span>
+            </div>
+            <div class="flex flex-wrap items-end gap-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-i18n="drive">Disco</label>
+                    <select id="pf-drive" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                        <option value="C">C:</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-i18n="initial_size">Tamanho Inicial (MB)</label>
+                    <input type="number" id="pf-initial" class="w-32 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1" data-i18n="max_size">Tamanho Máximo (MB)</label>
+                    <input type="number" id="pf-max" class="w-32 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                </div>
+                <button onclick="setPagefile()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg">
+                    <span data-i18n="apply">Aplicar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Tweaks -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="sliders" class="w-5 h-5 text-orange-500"></i>
+                <span data-i18n="performance_tweaks">Tweaks de Performance</span>
+            </h3>
+            <button onclick="loadTweaks()" class="text-sm text-primary-600 hover:text-primary-700">
+                <i data-lucide="refresh-cw" class="w-4 h-4 inline"></i>
+                <span data-i18n="refresh">Atualizar</span>
+            </button>
+        </div>
+        <div id="tweaks-container" class="space-y-3">
+            <p class="text-gray-500 text-center py-4" data-i18n="loading">A carregar...</p>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="zap" class="w-5 h-5 text-yellow-500"></i>
+                <span data-i18n="quick_actions">Ações Rápidas</span>
+            </h3>
+            <div class="space-y-2">
+                <button onclick="clearMemory()" class="w-full text-left p-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                    <span class="font-medium" data-i18n="clear_memory">Limpar Memória</span>
+                    <p class="text-xs text-gray-500" data-i18n="clear_memory_desc">Liberta memória em standby</p>
+                </button>
+                <button onclick="diskCleanup()" class="w-full text-left p-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                    <span class="font-medium" data-i18n="disk_cleanup">Limpeza de Disco</span>
+                    <p class="text-xs text-gray-500" data-i18n="disk_cleanup_desc">Abrir ferramenta Windows</p>
+                </button>
+            </div>
+        </div>
+        <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-5">
+            <h4 class="font-medium text-blue-800 dark:text-blue-200 mb-2" data-i18n="tips">Dicas</h4>
+            <ul class="text-sm text-blue-700 dark:text-blue-300 space-y-2">
+                <li>• <span data-i18n="tip_ssd">SSDs não precisam de desfragmentação, apenas TRIM</span></li>
+                <li>• <span data-i18n="tip_pagefile">Pagefile recomendado: 1.5x a 3x a RAM</span></li>
+                <li>• <span data-i18n="tip_visual">Desativar efeitos visuais melhora performance</span></li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadDrives() {
+    try {
+        const res = await fetch('/api/optimization/drives');
+        const data = await res.json();
+        const container = document.getElementById('drives-container');
+        
+        if (data.drives?.length) {
+            container.innerHTML = data.drives.map(d => `
+                <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="${d.is_ssd ? 'cpu' : 'hard-drive'}" class="w-5 h-5 ${d.is_ssd ? 'text-cyan-500' : 'text-blue-500'}"></i>
+                            <span class="font-medium">${d.name}</span>
+                        </div>
+                        <span class="text-xs px-2 py-1 rounded ${d.is_ssd ? 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'}">${d.type}</span>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-2">${d.size_gb} GB - ${d.letters.join(', ')}:</p>
+                    <p class="text-xs text-gray-400 mb-3">${t('health')}: ${d.health}</p>
+                    <div class="flex gap-2">
+                        ${d.is_ssd ? `
+                            <button onclick="runTrim('${d.letters[0] || 'C'}')" class="flex-1 px-3 py-2 text-sm bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg">
+                                TRIM
+                            </button>
+                        ` : `
+                            <button onclick="analyzeDrive('${d.letters[0] || 'C'}')" class="flex-1 px-3 py-2 text-sm bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 rounded-lg">
+                                ${t('analyze')}
+                            </button>
+                            <button onclick="defragDrive('${d.letters[0] || 'C'}')" class="flex-1 px-3 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
+                                ${t('defrag')}
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        } else {
+            container.innerHTML = '<p class="text-gray-500 col-span-full text-center py-4">Sem discos encontrados</p>';
+        }
+    } catch (e) {
+        console.error('Failed to load drives:', e);
+    }
+}
+
+async function analyzeDrive(letter) {
+    showToast(`${t('analyzing')} ${letter}:...`, 'info');
+    try {
+        const res = await fetch(`/api/optimization/drives/${letter}/analyze`);
+        const data = await res.json();
+        if (data.success) {
+            const frag = data.analysis?.fragmentation || 'N/A';
+            showToast(`${letter}: ${frag}% ${t('fragmented')}`, 'success');
+        } else {
+            showToast(data.error || t('operation_failed'), 'error');
+        }
+    } catch (e) {
+        showToast(t('operation_failed'), 'error');
+    }
+}
+
+async function defragDrive(letter) {
+    if (!confirm(`${t('confirm_defrag')} ${letter}:?`)) return;
+    showToast(`${t('defrag_started')} ${letter}:`, 'info');
+    try {
+        const res = await fetch(`/api/optimization/drives/${letter}/defrag`, {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast(t('operation_failed'), 'error');
+    }
+}
+
+async function runTrim(letter) {
+    showToast(`TRIM ${letter}:...`, 'info');
+    try {
+        const res = await fetch(`/api/optimization/drives/${letter}/trim`, {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast(t('operation_failed'), 'error');
+    }
+}
+
+async function loadPagefile() {
+    try {
+        const res = await fetch('/api/optimization/pagefile');
+        const data = await res.json();
+        
+        document.getElementById('pf-ram').textContent = Math.round(data.ram_mb / 1024) + ' GB';
+        document.getElementById('pf-recommended').textContent = Math.round(data.recommended_min / 1024) + '-' + Math.round(data.recommended_max / 1024) + ' GB';
+        
+        if (data.auto_managed) {
+            document.getElementById('pf-auto').classList.remove('hidden');
+            document.getElementById('pf-current').textContent = 'Auto';
+        } else if (data.pagefiles?.length) {
+            const pf = data.pagefiles[0];
+            document.getElementById('pf-current').textContent = pf.initial_mb + '-' + pf.max_mb + ' MB';
+            document.getElementById('pf-initial').value = pf.initial_mb;
+            document.getElementById('pf-max').value = pf.max_mb;
+        } else {
+            document.getElementById('pf-current').textContent = 'N/A';
+        }
+        
+        document.getElementById('pf-initial').placeholder = data.recommended_min;
+        document.getElementById('pf-max').placeholder = data.recommended_max;
+    } catch (e) {
+        console.error('Failed to load pagefile:', e);
+    }
+}
+
+async function setPagefile() {
+    const drive = document.getElementById('pf-drive').value;
+    const initial = parseInt(document.getElementById('pf-initial').value);
+    const max = parseInt(document.getElementById('pf-max').value);
+    
+    if (!initial || !max || max < initial) {
+        showToast(t('invalid_values'), 'error');
+        return;
+    }
+    
+    if (!confirm(t('confirm_pagefile'))) return;
+    
+    try {
+        const res = await fetch('/api/optimization/pagefile', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({drive, initial_mb: initial, max_mb: max})
+        });
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+        if (data.restart_required) {
+            showToast(t('restart_required'), 'warning');
+        }
+    } catch (e) {
+        showToast(t('operation_failed'), 'error');
+    }
+}
+
+async function loadTweaks() {
+    try {
+        const res = await fetch('/api/optimization/tweaks');
+        const data = await res.json();
+        const container = document.getElementById('tweaks-container');
+        
+        const categories = {};
+        data.tweaks.forEach(t => {
+            if (!categories[t.category]) categories[t.category] = [];
+            categories[t.category].push(t);
+        });
+        
+        container.innerHTML = Object.entries(categories).map(([cat, tweaks]) => `
+            <div class="space-y-2">
+                <h4 class="text-sm font-medium text-gray-500 uppercase">${cat}</h4>
+                ${tweaks.map(tw => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                        <div class="flex-1">
+                            <p class="font-medium">${tw.name}</p>
+                            <p class="text-xs text-gray-500">${tw.description}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm text-gray-500">${tw.current}</span>
+                            ${tw.enabled !== undefined ? `
+                                <button onclick="applyTweak('${tw.id}', ${!tw.enabled})" 
+                                        class="w-12 h-6 rounded-full ${tw.enabled ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'} relative transition-colors">
+                                    <span class="absolute ${tw.enabled ? 'left-7' : 'left-1'} top-1 w-4 h-4 bg-white rounded-full shadow transition-all"></span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `).join('');
+    } catch (e) {
+        console.error('Failed to load tweaks:', e);
+    }
+}
+
+async function applyTweak(id, enable) {
+    try {
+        const res = await fetch('/api/optimization/tweaks/apply', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({tweak_id: id, enable})
+        });
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+        if (data.restart_required) showToast(t('restart_required'), 'warning');
+        loadTweaks();
+    } catch (e) {
+        showToast(t('operation_failed'), 'error');
+    }
+}
+
+async function clearMemory() {
+    showToast(t('clearing_memory'), 'info');
+    try {
+        const res = await fetch('/api/optimization/clear-memory', {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast(t('operation_failed'), 'error');
+    }
+}
+
+async function diskCleanup() {
+    try {
+        const res = await fetch('/api/optimization/disk-cleanup', {method: 'POST'});
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast(t('operation_failed'), 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadDrives();
+    loadPagefile();
+    loadTweaks();
+});
+</script>
+{% endblock %}

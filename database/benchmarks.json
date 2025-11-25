@@ -1,0 +1,42 @@
+[
+  {
+    "success": false,
+    "benchmarks": {
+      "cpu": {
+        "success": true,
+        "test": "CPU",
+        "score": 1246490,
+        "primes_found": 62325,
+        "numbers_tested": 778098,
+        "time_seconds": 5.0
+      },
+      "ram": {
+        "success": true,
+        "test": "RAM",
+        "score": 691868,
+        "size_mb": 100,
+        "alloc_time_ms": 45.28,
+        "write_speed_mbps": 46232.09,
+        "read_speed_mbps": 22954.73
+      },
+      "disk": {
+        "success": true,
+        "test": "Disk",
+        "score": 652,
+        "size_mb": 50,
+        "write_speed_mbps": 36.65,
+        "read_speed_mbps": 1268.07,
+        "write_time_ms": 1364.44,
+        "read_time_ms": 39.43
+      }
+    },
+    "total_score": 1939010,
+    "timestamp": "2025-11-24T23:38:55.213478",
+    "system": {
+      "cpu": "Intel64 Family 6 Model 42 Stepping 7, GenuineIntel",
+      "ram_gb": 3.97,
+      "os": "Windows 10"
+    },
+    "average_score": 646337
+  }
+]

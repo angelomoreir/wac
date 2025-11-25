@@ -1,0 +1,216 @@
+/* QCS - QuantumCare Suite - Custom Styles */
+
+/* Base transitions */
+* {
+    transition-property: color, background-color, border-color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: ease-in-out;
+}
+
+/* Card hover effects */
+.card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+/* Sidebar link active state */
+.sidebar-link.active {
+    background-color: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+}
+
+/* Progress bar animations */
+.progress-bar {
+    transition: width 0.3s ease-in-out;
+}
+
+/* Spinner animation */
+.spinner {
+    animation: spin 1s linear infinite;
+}
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Toast animations */
+.toast {
+    animation: slideInRight 0.3s ease-out;
+}
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.toast-exit {
+    animation: slideOutRight 0.3s ease-in forwards;
+}
+@keyframes slideOutRight {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #4b5563;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #6b7280;
+}
+
+/* Dark mode scrollbar */
+.dark ::-webkit-scrollbar-thumb {
+    background: #6b7280;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+/* Table row hover */
+tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+/* Button states */
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Toggle switch */
+.toggle-switch {
+    position: relative;
+    width: 40px;
+    height: 20px;
+    background-color: #d1d5db;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+.toggle-switch.active {
+    background-color: #22c55e;
+}
+.toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background-color: white;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+.toggle-switch.active::after {
+    transform: translateX(20px);
+}
+
+/* Pulse animation for status indicators */
+.pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* Fade in animation */
+.fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Modal backdrop */
+.modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+}
+
+/* Chart container */
+.chart-container {
+    position: relative;
+    height: 100%;
+    width: 100%;
+}
+
+/* Status badges */
+.badge-success { background-color: #dcfce7; color: #166534; }
+.badge-warning { background-color: #fef3c7; color: #92400e; }
+.badge-error { background-color: #fee2e2; color: #991b1b; }
+.badge-info { background-color: #dbeafe; color: #1e40af; }
+
+.dark .badge-success { background-color: rgba(22, 163, 74, 0.2); color: #86efac; }
+.dark .badge-warning { background-color: rgba(251, 191, 36, 0.2); color: #fcd34d; }
+.dark .badge-error { background-color: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+.dark .badge-info { background-color: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+    /* Prevent body scroll when sidebar is open */
+    body.overflow-hidden {
+        overflow: hidden;
+    }
+    
+    /* Better touch targets on mobile */
+    .sidebar-link {
+        padding: 0.75rem 1rem;
+    }
+    
+    /* Card text handling */
+    .card p, .card span {
+        word-break: break-word;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Smaller padding on very small screens */
+    .p-5 {
+        padding: 1rem;
+    }
+    
+    /* Stack buttons on mobile */
+    .flex-wrap {
+        gap: 0.5rem;
+    }
+    
+    /* Smaller text for better fit */
+    .text-2xl {
+        font-size: 1.25rem;
+    }
+    
+    .text-3xl {
+        font-size: 1.5rem;
+    }
+}
+
+/* Print styles */
+@media print {
+    .sidebar, header, button { display: none !important; }
+    main { margin: 0 !important; padding: 0 !important; }
+}

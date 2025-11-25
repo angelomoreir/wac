@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}QCS - QuantumCare Suite{% endblock %}</title>
+    
+    <!-- TailwindCSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+    
+    <style>
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        
+        /* Smooth transitions */
+        .sidebar-link { transition: all 0.2s ease-in-out; }
+        .card { transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+        .card:hover { transform: translateY(-2px); }
+        
+        /* Loading spinner */
+        .spinner { animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Progress bar animation */
+        .progress-bar { transition: width 0.3s ease-in-out; }
+        
+        /* Toast notifications */
+        .toast { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Mobile Overlay -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+        
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 shadow-lg flex-shrink-0 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+            <!-- Logo -->
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg">QCS</h1>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">QuantumCare Suite</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation -->
+            <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+                <a href="/" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span data-i18n="nav.dashboard">Dashboard</span>
+                </a>
+                <a href="/cleaner" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/cleaner' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="brush" class="w-5 h-5"></i>
+                    <span data-i18n="nav.cleaner">Cleaner</span>
+                </a>
+                <a href="/advanced-cleaner" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/advanced-cleaner' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span data-i18n="nav.advanced_cleaner">Limpeza Avançada</span>
+                </a>
+                <a href="/startup" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/startup' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="rocket" class="w-5 h-5"></i>
+                    <span data-i18n="nav.startup">Startup Manager</span>
+                </a>
+                <a href="/services" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/services' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="server" class="w-5 h-5"></i>
+                    <span data-i18n="nav.services">Services Manager</span>
+                </a>
+                <a href="/registry" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/registry' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                    <span data-i18n="nav.registry">Registry Tools</span>
+                </a>
+                <a href="/quickfix" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/quickfix' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="wrench" class="w-5 h-5"></i>
+                    <span data-i18n="nav.quickfix">Quick Fix</span>
+                </a>
+                <a href="/scheduler" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/scheduler' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                    <span data-i18n="nav.scheduler">Scheduler</span>
+                </a>
+                <a href="/optimization" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/optimization' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="gauge" class="w-5 h-5"></i>
+                    <span data-i18n="nav.optimization">Otimização</span>
+                </a>
+                <a href="/hardware" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/hardware' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="circuit-board" class="w-5 h-5"></i>
+                    <span data-i18n="nav.hardware">Hardware</span>
+                </a>
+                <a href="/security" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/security' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="shield" class="w-5 h-5"></i>
+                    <span data-i18n="nav.security">Segurança</span>
+                </a>
+                <a href="/monitoring" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/monitoring' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="activity" class="w-5 h-5"></i>
+                    <span data-i18n="nav.monitoring">Monitorização</span>
+                </a>
+                <a href="/automation" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/automation' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="bot" class="w-5 h-5"></i>
+                    <span data-i18n="nav.automation">Automação</span>
+                </a>
+                <a href="/performance" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/performance' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="zap" class="w-5 h-5"></i>
+                    <span data-i18n="nav.performance">Performance</span>
+                </a>
+                <a href="/network" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/network' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="wifi" class="w-5 h-5"></i>
+                    <span data-i18n="nav.network">Rede</span>
+                </a>
+                <a href="/reports" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/reports' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span data-i18n="nav.reports">Relatórios</span>
+                </a>
+                <a href="/ai" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/ai' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    <span data-i18n="nav.ai">Assistente IA</span>
+                </a>
+                <a href="/logs" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/logs' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="scroll-text" class="w-5 h-5"></i>
+                    <span data-i18n="nav.logs">Logs</span>
+                </a>
+                <a href="/utilities" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 {% if request.url.path == '/utilities' %}bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400{% endif %}">
+                    <i data-lucide="file-cog" class="w-5 h-5"></i>
+                    <span data-i18n="nav.utilities">Utilitários</span>
+                </a>
+            </nav>
+            
+            <!-- Theme toggle -->
+            <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                <button onclick="toggleTheme()" class="flex items-center gap-3 px-3 py-2 w-full rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i data-lucide="moon" id="theme-icon" class="w-5 h-5"></i>
+                    <span id="theme-text" data-i18n-key="dark_mode">Dark Mode</span>
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Top bar -->
+            <header class="bg-white dark:bg-gray-800 shadow-sm px-4 lg:px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+                <div class="flex items-center gap-3">
+                    <!-- Mobile menu button -->
+                    <button id="menu-toggle" onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <h2 class="text-lg lg:text-xl font-semibold" data-page-title="{% block page_key %}nav.dashboard{% endblock %}">{% block page_title %}Dashboard{% endblock %}</h2>
+                </div>
+                <div class="flex items-center gap-2 lg:gap-4">
+                    <!-- Real-time stats -->
+                    <div class="hidden sm:flex items-center gap-4 text-sm">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="cpu" class="w-4 h-4 text-primary-500"></i>
+                            <span id="header-cpu">--</span>%
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="memory-stick" class="w-4 h-4 text-green-500"></i>
+                            <span id="header-ram">--</span>%
+                        </div>
+                    </div>
+                    <!-- Connection status -->
+                    <div id="connection-status" class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                        <span class="text-xs text-gray-500">Connecting...</span>
+                    </div>
+                    <!-- Language selector -->
+                    <select id="lang-select" onchange="setLang(this.value)" class="px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 cursor-pointer">
+                        <option value="pt">🇵🇹 PT</option>
+                        <option value="en">🇬🇧 EN</option>
+                    </select>
+                </div>
+            </header>
+            
+            <!-- Page content -->
+            <div class="p-4 lg:p-6">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    
+    <!-- Toast container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+    
+    <!-- Global scripts -->
+    <script src="/static/js/i18n.js"></script>
+    <script src="/static/js/app.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Theme management
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.contains('dark');
+            
+            if (isDark) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+            updateThemeUI();
+        }
+        
+        function updateThemeUI() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const icon = document.getElementById('theme-icon');
+            const text = document.getElementById('theme-text');
+            
+            if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            if (text) {
+                const key = isDark ? 'light_mode' : 'dark_mode';
+                text.textContent = typeof t === 'function' ? t(key) : (isDark ? 'Light Mode' : 'Dark Mode');
+                text.setAttribute('data-i18n-key', key);
+            }
+            lucide.createIcons();
+        }
+        
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            document.documentElement.classList.remove('dark');
+        }
+        updateThemeUI();
+        
+        // Language selector initialized by i18n.js
+        
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const isOpen = !sidebar.classList.contains('-translate-x-full');
+            
+            if (isOpen) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            } else {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+            }
+        }
+        
+        // Close sidebar on navigation (mobile)
+        document.querySelectorAll('#sidebar a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 1024) {
+                    toggleSidebar();
+                }
+            });
+        });
+        
+        // Close sidebar on resize to desktop
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                const sidebar = document.getElementById('sidebar');
+                const overlay = document.getElementById('sidebar-overlay');
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

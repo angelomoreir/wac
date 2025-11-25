@@ -1,0 +1,485 @@
+{% extends "base.html" %}
+{% block title %}Assistente IA - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.ai">Assistente IA</span>{% endblock %}
+{% block page_key %}nav.ai{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Chat Panel -->
+    <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm flex flex-col h-[600px]">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center">
+                <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h3 class="font-semibold">QCS Assistant</h3>
+                <p class="text-xs text-gray-500">Powered by Gemini AI</p>
+            </div>
+        </div>
+        
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div class="flex gap-3">
+                <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 max-w-[80%]">
+                    <p>Olá! Sou o assistente IA do QCS. Posso ajudar-te a:</p>
+                    <ul class="text-sm mt-2 space-y-1 text-gray-600 dark:text-gray-300">
+                        <li>• Analisar o estado do teu PC</li>
+                        <li>• <b>Executar comandos</b>: "limpa temporários", "otimiza RAM"</li>
+                        <li>• Diagnosticar problemas</li>
+                        <li>• Explicar processos</li>
+                    </ul>
+                    <p class="mt-2 text-sm">Experimenta dizer: <i>"limpa os ficheiros temporários"</i></p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" placeholder="Escreve a tua pergunta..." 
+                       class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700"
+                       onkeypress="if(event.key==='Enter')sendMessage()">
+                <button onclick="sendMessage()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="flex gap-2 mt-2 flex-wrap">
+                <button onclick="executeCommand('limpa os ficheiros temporários')" class="px-3 py-1 text-xs bg-green-100 dark:bg-green-900/30 text-green-700 rounded-full hover:bg-green-200">🧹 Limpar Temp</button>
+                <button onclick="executeCommand('otimiza a memória RAM')" class="px-3 py-1 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 rounded-full hover:bg-blue-200">🚀 Otimizar RAM</button>
+                <button onclick="executeCommand('mostra os processos')" class="px-3 py-1 text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 rounded-full hover:bg-purple-200">📊 Processos</button>
+                <button onclick="executeCommand('limpa o DNS')" class="px-3 py-1 text-xs bg-orange-100 dark:bg-orange-900/30 text-orange-700 rounded-full hover:bg-orange-200">🌐 Limpar DNS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tools Panel -->
+    <div class="space-y-4">
+        <!-- Smart Dashboard Widget -->
+        <div id="smart-dashboard" class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-sm p-4 text-white">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="font-semibold flex items-center gap-2">
+                    <i data-lucide="brain" class="w-5 h-5"></i>
+                    Dashboard IA
+                </h3>
+                <span id="health-badge" class="px-2 py-0.5 bg-white/20 rounded text-xs">--</span>
+            </div>
+            <div id="dashboard-summary" class="text-sm opacity-90 mb-2">A carregar...</div>
+            <div id="dashboard-tip" class="text-xs bg-white/10 rounded p-2 mb-2"></div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                <div class="bg-white/10 rounded p-2"><div id="dash-cpu" class="font-bold text-lg">-</div>CPU</div>
+                <div class="bg-white/10 rounded p-2"><div id="dash-ram" class="font-bold text-lg">-</div>RAM</div>
+                <div class="bg-white/10 rounded p-2"><div id="dash-disk" class="font-bold text-lg">-</div>Disco</div>
+            </div>
+        </div>
+
+        <!-- Smart Cleanup -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
+            <h3 class="font-semibold mb-3 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-pink-500"></i>
+                Limpeza Inteligente
+            </h3>
+            <button onclick="scanCleanup()" class="w-full py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600 mb-2">
+                Analisar Limpeza
+            </button>
+            <div id="cleanup-items" class="space-y-2 text-sm"></div>
+            <button id="cleanup-btn" onclick="executeCleanup()" class="w-full py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 mt-2 hidden">
+                Limpar Selecionados
+            </button>
+        </div>
+
+        <!-- Quick Analysis -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
+            <h3 class="font-semibold mb-3 flex items-center gap-2">
+                <i data-lucide="scan" class="w-5 h-5 text-blue-500"></i>
+                Análise Rápida
+            </h3>
+            <button onclick="analyzeSystem()" class="w-full py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 mb-2">
+                Analisar Sistema
+            </button>
+            <div id="analysis-result" class="text-sm hidden"></div>
+        </div>
+
+        <!-- Recommendations -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
+            <h3 class="font-semibold mb-3 flex items-center gap-2">
+                <i data-lucide="lightbulb" class="w-5 h-5 text-yellow-500"></i>
+                Recomendações IA
+            </h3>
+            <button onclick="getRecommendations()" class="w-full py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 mb-3">
+                Obter Recomendações
+            </button>
+            <div id="recommendations-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <!-- Diagnostics -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
+            <h3 class="font-semibold mb-3 flex items-center gap-2">
+                <i data-lucide="stethoscope" class="w-5 h-5 text-green-500"></i>
+                Diagnóstico
+            </h3>
+            <input type="text" id="problem-input" placeholder="Descreve o problema..." 
+                   class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 mb-2">
+            <button onclick="diagnoseProblem()" class="w-full py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">
+                Diagnosticar
+            </button>
+        </div>
+
+        <!-- Process Explainer -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
+            <h3 class="font-semibold mb-3 flex items-center gap-2">
+                <i data-lucide="help-circle" class="w-5 h-5 text-purple-500"></i>
+                Explicar Processo
+            </h3>
+            <input type="text" id="process-input" placeholder="Nome do processo (ex: svchost.exe)" 
+                   class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 mb-2">
+            <button onclick="explainProcess()" class="w-full py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600">
+                Explicar
+            </button>
+        </div>
+
+        <!-- Predictions -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">
+            <h3 class="font-semibold mb-3 flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-5 h-5 text-orange-500"></i>
+                Previsões
+            </h3>
+            <button onclick="getPredictions()" class="w-full py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600">
+                Prever Problemas
+            </button>
+            <div id="predictions-list" class="mt-3 space-y-2 text-sm"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API = '/api/ai';
+let chatHistory = [];
+
+function addMessage(content, isUser = false) {
+    const container = document.getElementById('chat-messages');
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`;
+    
+    const avatar = isUser 
+        ? '<div class="w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center flex-shrink-0"><i data-lucide="user" class="w-4 h-4"></i></div>'
+        : '<div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0"><i data-lucide="sparkles" class="w-4 h-4 text-white"></i></div>';
+    
+    const bubbleClass = isUser 
+        ? 'bg-blue-500 text-white' 
+        : 'bg-gray-100 dark:bg-gray-700';
+    
+    msgDiv.innerHTML = `${avatar}<div class="${bubbleClass} rounded-lg p-3 max-w-[80%]"><p class="whitespace-pre-wrap">${content}</p></div>`;
+    container.appendChild(msgDiv);
+    container.scrollTop = container.scrollHeight;
+    lucide.createIcons();
+}
+
+function addTypingIndicator() {
+    const container = document.getElementById('chat-messages');
+    const typing = document.createElement('div');
+    typing.id = 'typing-indicator';
+    typing.className = 'flex gap-3';
+    typing.innerHTML = `
+        <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+        </div>
+        <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3">
+            <div class="flex gap-1">
+                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></span>
+                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay:0.1s"></span>
+                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay:0.2s"></span>
+            </div>
+        </div>`;
+    container.appendChild(typing);
+    container.scrollTop = container.scrollHeight;
+    lucide.createIcons();
+}
+
+function removeTypingIndicator() {
+    const indicator = document.getElementById('typing-indicator');
+    if (indicator) indicator.remove();
+}
+
+async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const message = input.value.trim();
+    if (!message) return;
+    
+    input.value = '';
+    addMessage(message, true);
+    addTypingIndicator();
+    
+    try {
+        const res = await fetch(`${API}/chat`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({message, history: chatHistory})
+        });
+        const data = await res.json();
+        removeTypingIndicator();
+        
+        if (data.success) {
+            addMessage(data.response);
+            chatHistory.push({user: message, assistant: data.response});
+            if (chatHistory.length > 10) chatHistory.shift();
+        } else {
+            addMessage('Desculpa, ocorreu um erro: ' + (data.error || 'Tenta novamente.'));
+        }
+    } catch (e) {
+        removeTypingIndicator();
+        addMessage('Erro de conexão. Verifica a tua ligação.');
+    }
+}
+
+function quickAction(text) {
+    document.getElementById('chat-input').value = text;
+    sendMessage();
+}
+
+async function analyzeSystem() {
+    const resultDiv = document.getElementById('analysis-result');
+    resultDiv.innerHTML = '<p class="text-gray-500">A analisar...</p>';
+    resultDiv.classList.remove('hidden');
+    
+    try {
+        const res = await fetch(`${API}/analyze`);
+        const data = await res.json();
+        
+        if (data.success) {
+            resultDiv.innerHTML = `
+                <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div class="flex gap-2 mb-2">
+                        <span class="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs">CPU ${data.metrics?.cpu}%</span>
+                        <span class="px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs">RAM ${data.metrics?.ram}%</span>
+                        <span class="px-2 py-0.5 bg-orange-100 text-orange-700 rounded text-xs">Disco ${data.metrics?.disk}%</span>
+                    </div>
+                    <p class="whitespace-pre-wrap text-sm">${data.analysis}</p>
+                </div>`;
+        } else {
+            resultDiv.innerHTML = `<p class="text-red-500">${data.error}</p>`;
+        }
+    } catch (e) {
+        resultDiv.innerHTML = '<p class="text-red-500">Erro de conexão</p>';
+    }
+}
+
+async function getRecommendations() {
+    const listDiv = document.getElementById('recommendations-list');
+    listDiv.innerHTML = '<p class="text-gray-500">A obter recomendações...</p>';
+    
+    try {
+        const res = await fetch(`${API}/recommendations`);
+        const data = await res.json();
+        
+        if (data.success && data.recommendations) {
+            listDiv.innerHTML = data.recommendations.map(r => `
+                <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded border-l-4 ${r.impact==='high'?'border-red-500':r.impact==='medium'?'border-yellow-500':'border-green-500'}">
+                    <p class="font-medium text-sm">${r.title}</p>
+                    <p class="text-xs text-gray-500">${r.description}</p>
+                </div>
+            `).join('');
+        } else {
+            listDiv.innerHTML = `<p class="text-gray-500">${data.error || 'Sem recomendações'}</p>`;
+        }
+    } catch (e) {
+        listDiv.innerHTML = '<p class="text-red-500">Erro</p>';
+    }
+}
+
+async function diagnoseProblem() {
+    const problem = document.getElementById('problem-input').value.trim();
+    if (!problem) { showToast('Descreve o problema', 'error'); return; }
+    
+    addMessage(problem, true);
+    addTypingIndicator();
+    
+    try {
+        const res = await fetch(`${API}/diagnose`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({problem})
+        });
+        const data = await res.json();
+        removeTypingIndicator();
+        
+        if (data.success) {
+            addMessage(data.diagnosis);
+        } else {
+            addMessage('Erro no diagnóstico: ' + (data.error || ''));
+        }
+    } catch (e) {
+        removeTypingIndicator();
+        addMessage('Erro de conexão');
+    }
+}
+
+async function explainProcess() {
+    const processName = document.getElementById('process-input').value.trim();
+    if (!processName) { showToast('Indica o nome do processo', 'error'); return; }
+    
+    addMessage(`O que é o processo ${processName}?`, true);
+    addTypingIndicator();
+    
+    try {
+        const res = await fetch(`${API}/explain-process`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({process_name: processName})
+        });
+        const data = await res.json();
+        removeTypingIndicator();
+        
+        if (data.success) {
+            addMessage(data.explanation);
+        } else {
+            addMessage('Erro: ' + (data.error || ''));
+        }
+    } catch (e) {
+        removeTypingIndicator();
+        addMessage('Erro de conexão');
+    }
+}
+
+async function getPredictions() {
+    const listDiv = document.getElementById('predictions-list');
+    listDiv.innerHTML = '<p class="text-gray-500">A analisar tendências...</p>';
+    
+    try {
+        const res = await fetch(`${API}/predict`);
+        const data = await res.json();
+        
+        if (data.success && data.predictions) {
+            listDiv.innerHTML = data.predictions.map(p => `
+                <div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded">
+                    <p class="font-medium text-sm">${p.issue}</p>
+                    <p class="text-xs"><span class="text-orange-600">${p.probability}</span> • ${p.timeframe}</p>
+                </div>
+            `).join('') || '<p class="text-green-600">Sem problemas previstos!</p>';
+        } else {
+            listDiv.innerHTML = `<p class="text-gray-500">${data.error || 'Dados insuficientes'}</p>`;
+        }
+    } catch (e) {
+        listDiv.innerHTML = '<p class="text-red-500">Erro</p>';
+    }
+}
+
+// ============== COMANDOS NATURAIS ==============
+async function executeCommand(command) {
+    addMessage(command, true);
+    addTypingIndicator();
+    
+    try {
+        const res = await fetch(`${API}/command`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({command})
+        });
+        const data = await res.json();
+        removeTypingIndicator();
+        
+        if (data.success) {
+            addMessage(data.response);
+            if (data.executed) loadDashboard(); // Refresh dashboard
+        } else {
+            addMessage('Erro: ' + (data.error || ''));
+        }
+    } catch (e) {
+        removeTypingIndicator();
+        addMessage('Erro de conexão');
+    }
+}
+
+// ============== DASHBOARD INTELIGENTE ==============
+async function loadDashboard() {
+    try {
+        const res = await fetch(`${API}/dashboard`);
+        const data = await res.json();
+        
+        if (data.success) {
+            document.getElementById('health-badge').textContent = `${data.health_score}/100`;
+            document.getElementById('dashboard-summary').textContent = data.summary || 'Sistema operacional';
+            document.getElementById('dashboard-tip').innerHTML = `💡 ${data.tip || ''}`;
+            document.getElementById('dash-cpu').textContent = `${data.metrics.cpu}%`;
+            document.getElementById('dash-ram').textContent = `${data.metrics.ram}%`;
+            document.getElementById('dash-disk').textContent = `${data.metrics.disk}%`;
+            
+            // Update gradient based on status
+            const dash = document.getElementById('smart-dashboard');
+            if (data.status === 'critical') dash.className = dash.className.replace(/from-\w+-\d+/g, 'from-red-500').replace(/to-\w+-\d+/g, 'to-red-600');
+            else if (data.status === 'warning') dash.className = dash.className.replace(/from-\w+-\d+/g, 'from-yellow-500').replace(/to-\w+-\d+/g, 'to-orange-500');
+        }
+    } catch (e) {
+        document.getElementById('dashboard-summary').textContent = 'Erro ao carregar';
+    }
+}
+
+// ============== LIMPEZA INTELIGENTE ==============
+let cleanupItems = [];
+
+async function scanCleanup() {
+    const container = document.getElementById('cleanup-items');
+    container.innerHTML = '<p class="text-gray-500">A analisar...</p>';
+    
+    try {
+        const res = await fetch(`${API}/smart-cleanup/scan`);
+        const data = await res.json();
+        
+        if (data.success && data.items.length > 0) {
+            cleanupItems = data.items;
+            container.innerHTML = data.items.map(item => `
+                <label class="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-100">
+                    <input type="checkbox" value="${item.id}" checked class="cleanup-check rounded">
+                    <span class="flex-1">${item.name}</span>
+                    <span class="text-xs text-gray-500">${item.size_mb} MB</span>
+                </label>
+            `).join('') + `<p class="text-xs text-gray-500 mt-2">${data.ai_recommendation || ''}</p>`;
+            document.getElementById('cleanup-btn').classList.remove('hidden');
+            document.getElementById('cleanup-btn').textContent = `Limpar (${data.total_size_mb} MB)`;
+        } else {
+            container.innerHTML = '<p class="text-green-600">Sistema limpo! 🎉</p>';
+            document.getElementById('cleanup-btn').classList.add('hidden');
+        }
+    } catch (e) {
+        container.innerHTML = '<p class="text-red-500">Erro ao analisar</p>';
+    }
+}
+
+async function executeCleanup() {
+    const selected = [...document.querySelectorAll('.cleanup-check:checked')].map(c => c.value);
+    if (selected.length === 0) { showToast('Seleciona itens para limpar', 'error'); return; }
+    
+    document.getElementById('cleanup-btn').textContent = 'A limpar...';
+    document.getElementById('cleanup-btn').disabled = true;
+    
+    try {
+        const res = await fetch(`${API}/smart-cleanup/execute`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({item_ids: selected})
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            showToast(data.message, 'success');
+            addMessage(`✅ Limpeza concluída! ${data.freed_mb} MB libertados.`);
+            scanCleanup(); // Refresh
+            loadDashboard(); // Refresh dashboard
+        } else {
+            showToast(data.error || 'Erro', 'error');
+        }
+    } catch (e) {
+        showToast('Erro de conexão', 'error');
+    }
+    
+    document.getElementById('cleanup-btn').disabled = false;
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    loadDashboard();
+});
+</script>
+{% endblock %}

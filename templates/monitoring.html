@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+{% block title %}Monitorização - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.monitoring">Monitorização</span>{% endblock %}
+{% block page_key %}nav.monitoring{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Live Stats Bar -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-blue-500" id="live-cpu">--</div>
+            <div class="text-sm text-gray-500">CPU %</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-green-500" id="live-ram">--</div>
+            <div class="text-sm text-gray-500">RAM %</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-purple-500" id="live-disk">--</div>
+            <div class="text-sm text-gray-500">Disco %</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-xl font-bold text-orange-500" id="live-uptime">--</div>
+            <div class="text-sm text-gray-500">Uptime</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-red-500" id="live-alerts">0</div>
+            <div class="text-sm text-gray-500">Alertas</div>
+        </div>
+    </div>
+
+    <!-- Performance Charts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold flex items-center gap-2">
+                    <i data-lucide="cpu" class="w-5 h-5 text-blue-500"></i>
+                    <span>CPU History</span>
+                </h3>
+                <select id="cpu-range" onchange="loadHistory()" class="text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1 bg-white dark:bg-gray-700">
+                    <option value="1">1 hora</option>
+                    <option value="6">6 horas</option>
+                    <option value="24">24 horas</option>
+                </select>
+            </div>
+            <div class="h-64">
+                <canvas id="cpu-chart"></canvas>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold flex items-center gap-2">
+                    <i data-lucide="memory-stick" class="w-5 h-5 text-green-500"></i>
+                    <span>RAM History</span>
+                </h3>
+            </div>
+            <div class="h-64">
+                <canvas id="ram-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts Section -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="bell" class="w-5 h-5 text-red-500"></i>
+                <span data-i18n="alerts">Alertas</span>
+                <span id="alert-badge" class="hidden px-2 py-0.5 text-xs bg-red-500 text-white rounded-full">0</span>
+            </h3>
+            <div class="flex gap-2">
+                <button onclick="markAlertsRead()" class="text-sm text-gray-500 hover:text-gray-700">
+                    <i data-lucide="check-check" class="w-4 h-4 inline"></i> Marcar lidas
+                </button>
+                <button onclick="clearAlerts()" class="text-sm text-red-500 hover:text-red-700">
+                    <i data-lucide="trash-2" class="w-4 h-4 inline"></i> Limpar
+                </button>
+            </div>
+        </div>
+        <div id="alerts-list" class="space-y-2 max-h-64 overflow-y-auto">
+            <p class="text-gray-500 text-center py-4">Sem alertas</p>
+        </div>
+        
+        <!-- Alert Thresholds -->
+        <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <h4 class="font-medium mb-3">Limites de Alerta</h4>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                <div>
+                    <label class="text-xs text-gray-500">CPU Crítico %</label>
+                    <input type="number" id="th-cpu-high" value="90" class="w-full px-2 py-1 text-sm border rounded dark:bg-gray-700 dark:border-gray-600" onchange="saveThreshold('cpu_high', this.value)">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500">RAM Crítica %</label>
+                    <input type="number" id="th-ram-high" value="90" class="w-full px-2 py-1 text-sm border rounded dark:bg-gray-700 dark:border-gray-600" onchange="saveThreshold('ram_high', this.value)">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500">Disco Crítico %</label>
+                    <input type="number" id="th-disk-high" value="95" class="w-full px-2 py-1 text-sm border rounded dark:bg-gray-700 dark:border-gray-600" onchange="saveThreshold('disk_high', this.value)">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500">CPU Aviso %</label>
+                    <input type="number" id="th-cpu-warning" value="75" class="w-full px-2 py-1 text-sm border rounded dark:bg-gray-700 dark:border-gray-600" onchange="saveThreshold('cpu_warning', this.value)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports & Widgets -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Reports -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="file-text" class="w-5 h-5 text-indigo-500"></i>
+                <span data-i18n="reports">Relatórios</span>
+            </h3>
+            <p class="text-sm text-gray-500 mb-4">Gerar relatório completo do estado do sistema em formato imprimível.</p>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="openReport()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span>Gerar Relatório HTML</span>
+                </button>
+                <button onclick="downloadReportJSON()" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg flex items-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Exportar JSON</span>
+                </button>
+            </div>
+            <p class="text-xs text-gray-400 mt-3">💡 O relatório HTML pode ser impresso como PDF através do browser (Ctrl+P)</p>
+        </div>
+
+        <!-- Dashboard Widgets Config -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="layout-grid" class="w-5 h-5 text-teal-500"></i>
+                <span>Dashboard Widgets</span>
+            </h3>
+            <div id="widgets-config" class="space-y-2">
+                <p class="text-gray-500 text-center py-4">A carregar...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Summary -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-cyan-500"></i>
+            <span>Resumo de Performance (24h)</span>
+        </h3>
+        <div id="perf-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <p class="text-2xl font-bold text-blue-500" id="sum-cpu-avg">--</p>
+                <p class="text-xs text-gray-500">CPU Média</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <p class="text-2xl font-bold text-blue-600" id="sum-cpu-max">--</p>
+                <p class="text-xs text-gray-500">CPU Máx</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <p class="text-2xl font-bold text-green-500" id="sum-ram-avg">--</p>
+                <p class="text-xs text-gray-500">RAM Média</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <p class="text-2xl font-bold text-green-600" id="sum-ram-max">--</p>
+                <p class="text-xs text-gray-500">RAM Máx</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <p class="text-2xl font-bold text-gray-600" id="sum-entries">--</p>
+                <p class="text-xs text-gray-500">Registos</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <button onclick="recordNow()" class="px-3 py-1 bg-cyan-500 hover:bg-cyan-600 text-white text-sm rounded">
+                    <i data-lucide="plus" class="w-3 h-3 inline"></i> Registar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API = '/api/monitoring';
+let cpuChart, ramChart;
+
+// Initialize charts
+function initCharts() {
+    const ctx1 = document.getElementById('cpu-chart').getContext('2d');
+    cpuChart = new Chart(ctx1, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'CPU %', data: [], borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', fill: true, tension: 0.3 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+    });
+    
+    const ctx2 = document.getElementById('ram-chart').getContext('2d');
+    ramChart = new Chart(ctx2, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'RAM %', data: [], borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.3 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+    });
+}
+
+// Load performance history
+async function loadHistory() {
+    const hours = document.getElementById('cpu-range').value;
+    try {
+        const res = await fetch(`${API}/history?hours=${hours}`);
+        const data = await res.json();
+        
+        if (data.success && data.data.length > 0) {
+            const labels = data.data.map(d => d.timestamp.substring(11, 16));
+            const cpuData = data.data.map(d => d.cpu_percent);
+            const ramData = data.data.map(d => d.ram_percent);
+            
+            cpuChart.data.labels = labels;
+            cpuChart.data.datasets[0].data = cpuData;
+            cpuChart.update();
+            
+            ramChart.data.labels = labels;
+            ramChart.data.datasets[0].data = ramData;
+            ramChart.update();
+            
+            // Update summary
+            if (data.summary) {
+                document.getElementById('sum-cpu-avg').textContent = data.summary.cpu_avg + '%';
+                document.getElementById('sum-cpu-max').textContent = data.summary.cpu_max + '%';
+                document.getElementById('sum-ram-avg').textContent = data.summary.ram_avg + '%';
+                document.getElementById('sum-ram-max').textContent = data.summary.ram_max + '%';
+                document.getElementById('sum-entries').textContent = data.summary.entries;
+            }
+        }
+    } catch (e) {
+        console.error('Error loading history:', e);
+    }
+}
+
+// Live stats update
+async function updateLiveStats() {
+    try {
+        const res = await fetch(`${API}/live`);
+        const data = await res.json();
+        
+        document.getElementById('live-cpu').textContent = Math.round(data.cpu) + '%';
+        document.getElementById('live-ram').textContent = Math.round(data.ram) + '%';
+        document.getElementById('live-disk').textContent = Math.round(data.disk) + '%';
+        document.getElementById('live-uptime').textContent = data.uptime_str;
+        document.getElementById('live-alerts').textContent = data.unread_alerts || 0;
+        
+        // Color coding
+        document.getElementById('live-cpu').className = `text-3xl font-bold ${data.cpu > 90 ? 'text-red-500' : data.cpu > 75 ? 'text-orange-500' : 'text-blue-500'}`;
+        document.getElementById('live-ram').className = `text-3xl font-bold ${data.ram > 90 ? 'text-red-500' : data.ram > 80 ? 'text-orange-500' : 'text-green-500'}`;
+    } catch (e) {}
+}
+
+// Alerts
+async function loadAlerts() {
+    try {
+        const res = await fetch(`${API}/alerts`);
+        const data = await res.json();
+        
+        const container = document.getElementById('alerts-list');
+        const badge = document.getElementById('alert-badge');
+        
+        if (data.alerts && data.alerts.length > 0) {
+            container.innerHTML = data.alerts.reverse().map(a => `
+                <div class="p-3 rounded-lg ${a.level === 'critical' ? 'bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500' : 'bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-500'} ${a.read ? 'opacity-60' : ''}">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="font-medium ${a.level === 'critical' ? 'text-red-700 dark:text-red-300' : 'text-yellow-700 dark:text-yellow-300'}">${a.message}</span>
+                            <p class="text-xs text-gray-500 mt-1">${a.timestamp?.substring(0, 19).replace('T', ' ')}</p>
+                        </div>
+                        <span class="text-xs px-2 py-0.5 rounded ${a.level === 'critical' ? 'bg-red-200 text-red-800' : 'bg-yellow-200 text-yellow-800'}">${a.level}</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            badge.textContent = data.unread_count || 0;
+            badge.classList.toggle('hidden', !data.unread_count);
+        } else {
+            container.innerHTML = '<p class="text-gray-500 text-center py-4">Sem alertas</p>';
+            badge.classList.add('hidden');
+        }
+    } catch (e) {}
+}
+
+async function markAlertsRead() {
+    await fetch(`${API}/alerts/read`, { method: 'POST' });
+    loadAlerts();
+    showToast('Alertas marcados como lidos', 'success');
+}
+
+async function clearAlerts() {
+    if (!confirm('Limpar todos os alertas?')) return;
+    await fetch(`${API}/alerts`, { method: 'DELETE' });
+    loadAlerts();
+    showToast('Alertas limpos', 'success');
+}
+
+async function saveThreshold(key, value) {
+    try {
+        await fetch(`${API}/thresholds`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key, value: parseInt(value) })
+        });
+        showToast('Limite guardado', 'success');
+    } catch (e) {
+        showToast('Erro ao guardar', 'error');
+    }
+}
+
+async function loadThresholds() {
+    try {
+        const res = await fetch(`${API}/thresholds`);
+        const data = await res.json();
+        if (data.thresholds) {
+            document.getElementById('th-cpu-high').value = data.thresholds.cpu_high || 90;
+            document.getElementById('th-ram-high').value = data.thresholds.ram_high || 90;
+            document.getElementById('th-disk-high').value = data.thresholds.disk_high || 95;
+            document.getElementById('th-cpu-warning').value = data.thresholds.cpu_warning || 75;
+        }
+    } catch (e) {}
+}
+
+// Reports
+function openReport() {
+    window.open(`${API}/report/html`, '_blank');
+}
+
+async function downloadReportJSON() {
+    try {
+        const res = await fetch(`${API}/report`);
+        const data = await res.json();
+        
+        const blob = new Blob([JSON.stringify(data.report, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `qcs-report-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        
+        showToast('Relatório exportado', 'success');
+    } catch (e) {
+        showToast('Erro ao exportar', 'error');
+    }
+}
+
+// Widgets
+async function loadWidgets() {
+    try {
+        const res = await fetch(`${API}/widgets`);
+        const data = await res.json();
+        
+        document.getElementById('widgets-config').innerHTML = data.widgets.map(w => `
+            <div class="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700/50 rounded">
+                <div class="flex items-center gap-2">
+                    <span class="font-medium">${w.title}</span>
+                    <span class="text-xs text-gray-400">${w.type}</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" class="sr-only peer" ${w.enabled ? 'checked' : ''} onchange="toggleWidget('${w.id}', this.checked)">
+                    <div class="w-9 h-5 bg-gray-300 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-500"></div>
+                </label>
+            </div>
+        `).join('');
+    } catch (e) {}
+}
+
+async function toggleWidget(widgetId, enabled) {
+    try {
+        await fetch(`${API}/widgets/toggle`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ widget_id: widgetId, enabled })
+        });
+    } catch (e) {}
+}
+
+async function recordNow() {
+    try {
+        const res = await fetch(`${API}/record`, { method: 'POST' });
+        const data = await res.json();
+        showToast('Performance registada', 'success');
+        loadHistory();
+        loadAlerts();
+    } catch (e) {
+        showToast('Erro ao registar', 'error');
+    }
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    initCharts();
+    loadHistory();
+    loadAlerts();
+    loadThresholds();
+    loadWidgets();
+    updateLiveStats();
+    
+    // Update live stats every 3 seconds
+    setInterval(updateLiveStats, 3000);
+    
+    // Refresh charts every 60 seconds
+    setInterval(loadHistory, 60000);
+});
+</script>
+{% endblock %}

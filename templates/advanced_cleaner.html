@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Advanced Cleaner - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.advanced_cleaner">Limpeza Avançada</span>{% endblock %}
+{% block page_key %}nav.advanced_cleaner{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Tab Navigation -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-2">
+        <div class="flex flex-wrap gap-2">
+            <button onclick="showTab('duplicates')" id="tab-duplicates" class="tab-btn px-4 py-2 rounded-lg font-medium transition bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300">
+                <i data-lucide="copy" class="w-4 h-4 inline mr-1"></i><span data-i18n="duplicates">Duplicados</span>
+            </button>
+            <button onclick="showTab('large')" id="tab-large" class="tab-btn px-4 py-2 rounded-lg font-medium transition hover:bg-gray-100 dark:hover:bg-gray-700">
+                <i data-lucide="file-archive" class="w-4 h-4 inline mr-1"></i><span data-i18n="large_files">Ficheiros Grandes</span>
+            </button>
+            <button onclick="showTab('logs')" id="tab-logs" class="tab-btn px-4 py-2 rounded-lg font-medium transition hover:bg-gray-100 dark:hover:bg-gray-700">
+                <i data-lucide="scroll-text" class="w-4 h-4 inline mr-1"></i><span data-i18n="windows_logs">Logs Windows</span>
+            </button>
+            <button onclick="showTab('uninstall')" id="tab-uninstall" class="tab-btn px-4 py-2 rounded-lg font-medium transition hover:bg-gray-100 dark:hover:bg-gray-700">
+                <i data-lucide="trash-2" class="w-4 h-4 inline mr-1"></i><span data-i18n="uninstaller">Desinstalador</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Duplicates Tab -->
+    <div id="panel-duplicates" class="tab-panel">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4"><i data-lucide="copy" class="w-5 h-5 text-blue-500 inline mr-2"></i><span data-i18n="find_duplicates">Encontrar Duplicados</span></h3>
+            <div class="flex flex-wrap gap-4 mb-4">
+                <input type="text" id="dup-path" value="C:\Users" class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                <input type="number" id="dup-min-size" value="1024" class="w-24 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700" placeholder="KB">
+                <button onclick="scanDuplicates()" id="btn-scan-dup" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"><span data-i18n="scan">Analisar</span></button>
+            </div>
+            <div id="dup-stats" class="hidden grid grid-cols-3 gap-4 mb-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="text-center"><p class="text-2xl font-bold text-blue-600" id="dup-groups">0</p><p class="text-sm text-gray-500">Grupos</p></div>
+                <div class="text-center"><p class="text-2xl font-bold text-orange-600" id="dup-files">0</p><p class="text-sm text-gray-500">Duplicados</p></div>
+                <div class="text-center"><p class="text-2xl font-bold text-green-600" id="dup-savings">0</p><p class="text-sm text-gray-500">Espaço</p></div>
+            </div>
+            <div id="dup-results" class="space-y-3 max-h-96 overflow-y-auto"><p class="text-gray-500 text-center py-4">Clique "Analisar"</p></div>
+            <div id="dup-actions" class="hidden mt-4 pt-4 border-t"><button onclick="deleteSelectedDuplicates()" class="px-4 py-2 bg-red-600 text-white rounded-lg" data-i18n="delete_selected">Eliminar Selecionados</button></div>
+        </div>
+    </div>
+
+    <!-- Large Files Tab -->
+    <div id="panel-large" class="tab-panel hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4"><i data-lucide="file-archive" class="w-5 h-5 text-orange-500 inline mr-2"></i><span data-i18n="find_large">Ficheiros Grandes</span></h3>
+            <div class="flex flex-wrap gap-4 mb-4">
+                <input type="text" id="large-path" value="C:\Users" class="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                <input type="number" id="large-min-size" value="100" class="w-24 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700" placeholder="MB">
+                <button onclick="scanLargeFiles()" id="btn-scan-large" class="px-6 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg"><span data-i18n="scan">Analisar</span></button>
+            </div>
+            <div id="large-results" class="overflow-x-auto max-h-96 overflow-y-auto">
+                <table class="w-full text-sm"><thead><tr class="text-left text-gray-500 border-b"><th class="pb-3">Nome</th><th class="pb-3">Tamanho</th><th class="pb-3">Caminho</th></tr></thead>
+                <tbody id="large-table"><tr><td colspan="3" class="py-4 text-center text-gray-500">Clique "Analisar"</td></tr></tbody></table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Windows Logs Tab -->
+    <div id="panel-logs" class="tab-panel hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4"><i data-lucide="scroll-text" class="w-5 h-5 text-purple-500 inline mr-2"></i><span data-i18n="clean_logs">Logs do Windows</span></h3>
+            <div class="flex flex-wrap gap-4 mb-4">
+                <input type="number" id="logs-age" value="30" class="w-24 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700" placeholder="Dias">
+                <button onclick="scanLogs()" id="btn-scan-logs" class="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg"><span data-i18n="scan">Analisar</span></button>
+                <button onclick="cleanAllLogs()" id="btn-clean-logs" class="hidden px-6 py-2 bg-red-600 text-white rounded-lg" data-i18n="clean_all">Limpar Tudo</button>
+            </div>
+            <div id="logs-stats" class="hidden grid grid-cols-2 gap-4 mb-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="text-center"><p class="text-2xl font-bold text-purple-600" id="logs-count">0</p><p class="text-sm text-gray-500">Ficheiros</p></div>
+                <div class="text-center"><p class="text-2xl font-bold text-green-600" id="logs-size">0</p><p class="text-sm text-gray-500">Tamanho</p></div>
+            </div>
+            <div id="logs-results" class="space-y-2 max-h-80 overflow-y-auto"><p class="text-gray-500 text-center py-4">Clique "Analisar"</p></div>
+        </div>
+    </div>
+
+    <!-- Uninstaller Tab -->
+    <div id="panel-uninstall" class="tab-panel hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4"><i data-lucide="trash-2" class="w-5 h-5 text-red-500 inline mr-2"></i><span data-i18n="uninstaller">Desinstalador</span></h3>
+            <div class="flex gap-4 mb-4">
+                <input type="text" id="program-search" placeholder="Pesquisar..." oninput="filterPrograms()" class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                <button onclick="loadPrograms()" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg"><span data-i18n="refresh">Atualizar</span></button>
+            </div>
+            <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+                <table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700/50 sticky top-0"><tr class="text-left text-gray-500"><th class="px-4 py-3">Nome</th><th class="px-4 py-3">Editor</th><th class="px-4 py-3">Tamanho</th><th class="px-4 py-3">Ações</th></tr></thead>
+                <tbody id="programs-table"><tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">A carregar...</td></tr></tbody></table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="residue-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-lg w-full mx-4 p-6">
+        <h3 class="text-lg font-semibold mb-4">Resíduos Encontrados</h3>
+        <p class="text-sm text-gray-500 mb-4" id="residue-program"></p>
+        <div id="residue-list" class="space-y-2 max-h-60 overflow-y-auto mb-4"></div>
+        <div class="flex justify-end gap-2">
+            <button onclick="closeResidueModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancelar</button>
+            <button onclick="cleanResidue()" class="px-4 py-2 bg-red-600 text-white rounded-lg">Limpar</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let duplicatesData=[],logsData=[],programsData=[],residueFolders=[];
+function showTab(t){document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('bg-primary-100','dark:bg-primary-900/30','text-primary-700','dark:text-primary-300'));document.getElementById('panel-'+t).classList.remove('hidden');document.getElementById('tab-'+t).classList.add('bg-primary-100','dark:bg-primary-900/30','text-primary-700','dark:text-primary-300');}
+function formatSize(b){if(b>=1073741824)return(b/1073741824).toFixed(2)+' GB';if(b>=1048576)return(b/1048576).toFixed(2)+' MB';if(b>=1024)return(b/1024).toFixed(2)+' KB';return b+' B';}
+
+async function scanDuplicates(){const path=document.getElementById('dup-path').value,minSize=document.getElementById('dup-min-size').value*1024,btn=document.getElementById('btn-scan-dup');btn.disabled=true;btn.textContent='A analisar...';showToast('A analisar duplicados...','info');try{const res=await fetch(`/api/cleaner/advanced/duplicates/scan?path=${encodeURIComponent(path)}&min_size=${minSize}`);const data=await res.json();duplicatesData=data.duplicates||[];document.getElementById('dup-groups').textContent=data.total_groups;document.getElementById('dup-files').textContent=data.total_files;document.getElementById('dup-savings').textContent=formatSize(data.potential_savings);document.getElementById('dup-stats').classList.remove('hidden');if(duplicatesData.length>0){document.getElementById('dup-actions').classList.remove('hidden');document.getElementById('dup-results').innerHTML=duplicatesData.map((g,i)=>`<div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"><div class="flex justify-between mb-2"><span class="font-medium">Grupo ${i+1}</span><span class="text-sm text-gray-500">${formatSize(g.size)}</span></div><div class="text-sm"><p class="text-green-600 truncate">✓ ${g.original.split('\\').pop()}</p>${g.duplicates.map(d=>`<label class="flex items-center gap-2"><input type="checkbox" class="dup-check rounded" data-path="${d}" checked><span class="truncate text-gray-500">${d.split('\\').pop()}</span></label>`).join('')}</div></div>`).join('');}else{document.getElementById('dup-results').innerHTML='<p class="text-center text-gray-500 py-4">Sem duplicados</p>';}showToast(`Encontrados ${data.total_groups} grupos`,'success');}catch(e){showToast('Erro','error');}btn.disabled=false;btn.textContent='Analisar';}
+
+async function deleteSelectedDuplicates(){const files=Array.from(document.querySelectorAll('.dup-check:checked')).map(c=>c.dataset.path);if(!files.length){showToast('Selecione ficheiros','warning');return;}if(!confirm(`Eliminar ${files.length} ficheiros?`))return;try{const res=await fetch('/api/cleaner/advanced/duplicates/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files})});const data=await res.json();showToast(`Eliminados ${data.deleted}, libertados ${formatSize(data.freed_space)}`,'success');scanDuplicates();}catch(e){showToast('Erro','error');}}
+
+async function scanLargeFiles(){const path=document.getElementById('large-path').value,minSize=document.getElementById('large-min-size').value,btn=document.getElementById('btn-scan-large');btn.disabled=true;btn.textContent='A analisar...';try{const res=await fetch(`/api/cleaner/advanced/large-files/scan?path=${encodeURIComponent(path)}&min_size_mb=${minSize}`);const data=await res.json();const tbody=document.getElementById('large-table');if(data.files?.length){tbody.innerHTML=data.files.map(f=>`<tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50"><td class="py-3">${f.name}</td><td class="py-3 text-orange-600 font-mono">${f.size_mb} MB</td><td class="py-3 text-gray-500 text-xs truncate max-w-xs" title="${f.path}">${f.path}</td></tr>`).join('');}else{tbody.innerHTML='<tr><td colspan="3" class="py-4 text-center text-gray-500">Sem ficheiros grandes</td></tr>';}showToast(`Encontrados ${data.files?.length||0} ficheiros`,'success');}catch(e){showToast('Erro','error');}btn.disabled=false;btn.textContent='Analisar';}
+
+async function scanLogs(){const maxAge=document.getElementById('logs-age').value,btn=document.getElementById('btn-scan-logs');btn.disabled=true;btn.textContent='A analisar...';try{const res=await fetch(`/api/cleaner/advanced/logs/scan?max_age_days=${maxAge}`);const data=await res.json();logsData=data.logs||[];document.getElementById('logs-count').textContent=data.total_files;document.getElementById('logs-size').textContent=formatSize(data.total_size);document.getElementById('logs-stats').classList.remove('hidden');if(logsData.length){document.getElementById('btn-clean-logs').classList.remove('hidden');const grouped={};logsData.forEach(l=>{if(!grouped[l.category])grouped[l.category]=[];grouped[l.category].push(l);});document.getElementById('logs-results').innerHTML=Object.entries(grouped).map(([cat,logs])=>`<div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"><div class="flex justify-between mb-2"><span class="font-medium">${cat}</span><span class="text-sm text-gray-500">${logs.length} ficheiros</span></div></div>`).join('');}else{document.getElementById('logs-results').innerHTML='<p class="text-center text-gray-500 py-4">Sem logs antigos</p>';}showToast(`Encontrados ${data.total_files} logs`,'success');}catch(e){showToast('Erro','error');}btn.disabled=false;btn.textContent='Analisar';}
+
+async function cleanAllLogs(){if(!confirm('Limpar todos os logs?'))return;const files=logsData.map(l=>l.path);try{const res=await fetch('/api/cleaner/advanced/logs/clean',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files})});const data=await res.json();showToast(`Eliminados ${data.deleted}, libertados ${formatSize(data.freed_space)}`,'success');scanLogs();}catch(e){showToast('Erro','error');}}
+
+async function loadPrograms(){try{const res=await fetch('/api/cleaner/advanced/programs');const data=await res.json();programsData=data.programs||[];renderPrograms(programsData);}catch(e){showToast('Erro','error');}}
+function renderPrograms(progs){const tbody=document.getElementById('programs-table');if(progs.length){tbody.innerHTML=progs.map(p=>`<tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50"><td class="px-4 py-3 font-medium">${p.name}</td><td class="px-4 py-3 text-gray-500">${p.publisher||'-'}</td><td class="px-4 py-3 text-gray-500">${p.size?formatSize(p.size):'-'}</td><td class="px-4 py-3"><button onclick="uninstallProgram('${encodeURIComponent(p.uninstall_string)}','${encodeURIComponent(p.name)}')" class="px-2 py-1 text-xs bg-red-100 text-red-700 rounded mr-1">Desinstalar</button><button onclick="findResidue('${encodeURIComponent(p.name)}','${encodeURIComponent(p.install_location||'')}')" class="px-2 py-1 text-xs bg-orange-100 text-orange-700 rounded">Resíduos</button></td></tr>`).join('');}else{tbody.innerHTML='<tr><td colspan="4" class="px-4 py-8 text-center text-gray-500">Sem programas</td></tr>';}}
+function filterPrograms(){const s=document.getElementById('program-search').value.toLowerCase();renderPrograms(programsData.filter(p=>p.name.toLowerCase().includes(s)));}
+
+async function uninstallProgram(uninstStr,name){if(!confirm(`Desinstalar ${decodeURIComponent(name)}?`))return;try{const res=await fetch('/api/cleaner/advanced/programs/uninstall',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uninstall_string:decodeURIComponent(uninstStr)})});const data=await res.json();showToast(data.message,data.success?'success':'error');}catch(e){showToast('Erro','error');}}
+
+async function findResidue(name,loc){try{const res=await fetch('/api/cleaner/advanced/programs/residue/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({program_name:decodeURIComponent(name),install_location:decodeURIComponent(loc)})});const data=await res.json();residueFolders=data.folders||[];document.getElementById('residue-program').textContent=decodeURIComponent(name);if(residueFolders.length){document.getElementById('residue-list').innerHTML=residueFolders.map(f=>`<div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded flex justify-between"><span class="truncate text-sm">${f.path}</span><span class="text-sm text-gray-500">${formatSize(f.size)}</span></div>`).join('');document.getElementById('residue-modal').classList.remove('hidden');}else{showToast('Sem resíduos encontrados','info');}}catch(e){showToast('Erro','error');}}
+function closeResidueModal(){document.getElementById('residue-modal').classList.add('hidden');}
+async function cleanResidue(){const folders=residueFolders.map(f=>f.path);try{const res=await fetch('/api/cleaner/advanced/programs/residue/clean',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folders})});const data=await res.json();showToast(`Eliminadas ${data.deleted} pastas, libertados ${formatSize(data.freed_space)}`,'success');closeResidueModal();}catch(e){showToast('Erro','error');}}
+
+document.addEventListener('DOMContentLoaded',loadPrograms);
+</script>
+{% endblock %}

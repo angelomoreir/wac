@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Registry Tools - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.registry">Ferramentas de Registo</span>{% endblock %}
+{% block page_key %}nav.registry{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Warning Banner -->
+    <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-4">
+        <div class="flex items-start gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-600 mt-0.5"></i>
+            <div>
+                <h4 class="font-medium text-yellow-800 dark:text-yellow-200" data-i18n="caution">Caution</h4>
+                <p class="text-sm text-yellow-700 dark:text-yellow-300" data-i18n="registry_warning">Modifying the Windows Registry can cause system instability. Always create a backup before making changes.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Backup Card -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="save" class="w-5 h-5 text-green-600"></i>
+                </div>
+                <h3 class="font-semibold" data-i18n="backup_registry">Backup Registry</h3>
+            </div>
+            <p class="text-sm text-gray-500 mb-4" data-i18n="backup_desc">Create a backup of your registry before making changes.</p>
+            <button onclick="backupRegistry()" class="w-full py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition">
+                <span data-i18n="create_backup">Create Backup</span>
+            </button>
+        </div>
+
+        <!-- Scan Card -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="search" class="w-5 h-5 text-blue-600"></i>
+                </div>
+                <h3 class="font-semibold" data-i18n="scan_registry">Scan Registry</h3>
+            </div>
+            <p class="text-sm text-gray-500 mb-4" data-i18n="scan_desc">Scan for invalid or orphaned registry entries.</p>
+            <button onclick="scanRegistry()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">
+                <span data-i18n="scan_now">Scan Now</span>
+            </button>
+        </div>
+
+        <!-- Restore Card -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5 text-purple-600"></i>
+                </div>
+                <h3 class="font-semibold" data-i18n="restore_registry">Restore Registry</h3>
+            </div>
+            <p class="text-sm text-gray-500 mb-4" data-i18n="restore_desc">Restore registry from a previous backup.</p>
+            <button onclick="showRestoreModal()" class="w-full py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition">
+                <span data-i18n="restore_backup">Restore Backup</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Scan Results -->
+    <div id="scan-results" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="file-search" class="w-5 h-5 text-blue-500"></i>
+                <span data-i18n="scan_results">Scan Results</span>
+            </h3>
+            <button onclick="cleanRegistry()" id="clean-btn" class="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition" disabled>
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span data-i18n="clean_selected">Clean Selected</span>
+            </button>
+        </div>
+        <div id="issues-list" class="space-y-2 max-h-64 overflow-y-auto">
+            <!-- Will be populated by JS -->
+        </div>
+        <p id="issues-count" class="text-sm text-gray-500 mt-3"></p>
+    </div>
+
+    <!-- Backups List -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="archive" class="w-5 h-5 text-green-500"></i>
+                <span data-i18n="registry_backups">Registry Backups</span>
+            </h3>
+            <button onclick="loadBackups()" class="text-sm text-primary-600 hover:text-primary-700">
+                <i data-lucide="refresh-cw" class="w-4 h-4 inline"></i> Refresh
+            </button>
+        </div>
+        <div id="backups-table" class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-500 border-b border-gray-200 dark:border-gray-700">
+                        <th class="pb-3 font-medium" data-i18n="name">Name</th>
+                        <th class="pb-3 font-medium" data-i18n="date">Date</th>
+                        <th class="pb-3 font-medium" data-i18n="size">Size</th>
+                        <th class="pb-3 font-medium">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="backups-list" class="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tr><td colspan="4" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Restore Modal -->
+<div id="restore-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-6 w-full max-w-md mx-4">
+        <h3 class="text-lg font-semibold mb-4">Restore Registry Backup</h3>
+        <div id="restore-backups-list" class="space-y-2 max-h-64 overflow-y-auto mb-4">
+            <!-- Will be populated -->
+        </div>
+        <div class="flex justify-end gap-3">
+            <button onclick="closeRestoreModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">Cancel</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let scanIssues = [];
+
+    async function backupRegistry() {
+        showToast('Creating registry backup...', 'info');
+        
+        try {
+            const response = await fetch('/api/registry/export', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(result.message, 'success');
+                loadBackups();
+            } else {
+                showToast(result.message, 'error');
+            }
+        } catch (error) {
+            showToast('Failed to create backup', 'error');
+        }
+    }
+
+    async function scanRegistry() {
+        showToast('Scanning registry...', 'info');
+        
+        try {
+            const response = await fetch('/api/registry/scan');
+            const result = await response.json();
+            
+            scanIssues = result.issues || [];
+            
+            const container = document.getElementById('scan-results');
+            container.classList.remove('hidden');
+            
+            const list = document.getElementById('issues-list');
+            if (scanIssues.length > 0) {
+                list.innerHTML = scanIssues.map((issue, i) => `
+                    <div class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                        <input type="checkbox" id="issue-${i}" class="rounded issue-checkbox" checked>
+                        <div class="flex-1">
+                            <p class="font-medium text-sm">${issue.Name || issue.Extension || 'Unknown'}</p>
+                            <p class="text-xs text-gray-500">${issue.Issue || 'Invalid entry'}</p>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('clean-btn').disabled = false;
+            } else {
+                list.innerHTML = '<p class="text-green-600 text-center py-4">No issues found! Your registry is clean.</p>';
+                document.getElementById('clean-btn').disabled = true;
+            }
+            
+            document.getElementById('issues-count').textContent = `Found ${scanIssues.length} potential issues`;
+            showToast(`Scan complete: ${scanIssues.length} issues found`, 'success');
+            
+        } catch (error) {
+            showToast('Failed to scan registry', 'error');
+        }
+    }
+
+    async function cleanRegistry() {
+        if (!confirm('This will clean selected registry entries. A backup will be created first. Continue?')) return;
+        
+        showToast('Cleaning registry...', 'info');
+        
+        try {
+            const response = await fetch('/api/registry/clean?dry_run=false', { method: 'POST' });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(result.message, 'success');
+                scanRegistry();
+            } else {
+                showToast(result.message, 'error');
+            }
+        } catch (error) {
+            showToast('Failed to clean registry', 'error');
+        }
+    }
+
+    async function loadBackups() {
+        try {
+            const response = await fetch('/api/registry/backups');
+            const data = await response.json();
+            
+            const tbody = document.getElementById('backups-list');
+            const fileBackups = data.file_backups || [];
+            
+            if (fileBackups.length > 0) {
+                tbody.innerHTML = fileBackups.map(b => `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                        <td class="py-3 font-medium">${b.name}</td>
+                        <td class="py-3 text-gray-500">${b.modified}</td>
+                        <td class="py-3 text-gray-500">${formatBytes(b.size)}</td>
+                        <td class="py-3">
+                            <div class="flex items-center gap-2">
+                                <button onclick="restoreBackup('${b.file_path}')" class="text-blue-600 hover:text-blue-700 text-sm">Restore</button>
+                                <button onclick="deleteBackup('${b.name}')" class="text-red-600 hover:text-red-700 text-sm">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-gray-500">No backups found</td></tr>';
+            }
+        } catch (error) {
+            console.error('Failed to load backups:', error);
+        }
+    }
+
+    async function restoreBackup(filePath) {
+        if (!confirm('Restore this registry backup? This will overwrite current registry settings.')) return;
+        
+        showToast('Restoring registry...', 'info');
+        
+        try {
+            const response = await fetch('/api/registry/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ file_path: filePath })
+            });
+            const result = await response.json();
+            
+            showToast(result.message, result.success ? 'success' : 'error');
+            closeRestoreModal();
+        } catch (error) {
+            showToast('Failed to restore backup', 'error');
+        }
+    }
+
+    async function deleteBackup(name) {
+        if (!confirm('Delete this backup?')) return;
+        
+        try {
+            const response = await fetch(`/api/registry/backups/${name}`, { method: 'DELETE' });
+            const result = await response.json();
+            
+            showToast(result.message, result.success ? 'success' : 'error');
+            loadBackups();
+        } catch (error) {
+            showToast('Failed to delete backup', 'error');
+        }
+    }
+
+    function showRestoreModal() {
+        loadBackups();
+        document.getElementById('restore-modal').classList.remove('hidden');
+        document.getElementById('restore-modal').classList.add('flex');
+    }
+
+    function closeRestoreModal() {
+        document.getElementById('restore-modal').classList.add('hidden');
+        document.getElementById('restore-modal').classList.remove('flex');
+    }
+
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    document.addEventListener('DOMContentLoaded', loadBackups);
+</script>
+{% endblock %}

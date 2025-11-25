@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Performance - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.performance">Performance Avançada</span>{% endblock %}
+{% block page_key %}nav.performance{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-blue-500" id="cpu-freq">--</div>
+            <div class="text-sm text-gray-500">CPU MHz</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-green-500" id="ram-avail">--</div>
+            <div class="text-sm text-gray-500">RAM Disponível</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-orange-500" id="cpu-temp">--</div>
+            <div class="text-sm text-gray-500">CPU Temp</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-3xl font-bold text-purple-500" id="gpu-temp">--</div>
+            <div class="text-sm text-gray-500">GPU Temp</div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm">
+        <div class="border-b border-gray-200 dark:border-gray-700">
+            <nav class="flex -mb-px">
+                <button onclick="showTab('drivers')" id="tab-drivers" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-blue-500 text-blue-600">Drivers</button>
+                <button onclick="showTab('overclock')" id="tab-overclock" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500">Monitor</button>
+                <button onclick="showTab('ram')" id="tab-ram" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500">RAM Cleaner</button>
+                <button onclick="showTab('affinity')" id="tab-affinity" class="tab-btn px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500">CPU Affinity</button>
+            </nav>
+        </div>
+
+        <!-- Drivers Tab -->
+        <div id="panel-drivers" class="tab-panel p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">Gestor de Drivers</h3>
+                <div class="flex gap-2">
+                    <button onclick="checkDriverUpdates()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg">Verificar Updates</button>
+                    <button onclick="backupDrivers()" class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg">Backup</button>
+                </div>
+            </div>
+            <div id="driver-backups" class="mb-4 space-y-2"></div>
+            <div id="drivers-list" class="max-h-96 overflow-y-auto"><p class="text-gray-500 text-center py-4">A carregar...</p></div>
+        </div>
+
+        <!-- Overclock Tab -->
+        <div id="panel-overclock" class="tab-panel p-5 hidden">
+            <h3 class="text-lg font-semibold mb-4">Overclock Monitor</h3>
+            <div id="cpu-info" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4"></div>
+            <div id="cpu-cores-usage" class="grid grid-cols-8 gap-1 mb-6"></div>
+            <div id="gpu-info" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+        </div>
+
+        <!-- RAM Tab -->
+        <div id="panel-ram" class="tab-panel p-5 hidden">
+            <h3 class="text-lg font-semibold mb-4">RAM Cleaner Avançado</h3>
+            <div id="memory-stats" class="grid grid-cols-4 gap-4 mb-6"></div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button onclick="optimizeMemory()" class="p-4 bg-blue-600 text-white rounded-xl hover:bg-blue-700">
+                    <p class="font-semibold">Otimizar Tudo</p>
+                </button>
+                <button onclick="emptyWorkingSets()" class="p-4 bg-green-600 text-white rounded-xl hover:bg-green-700">
+                    <p class="font-semibold">Empty Working Sets</p>
+                </button>
+                <button onclick="clearStandby()" class="p-4 bg-orange-600 text-white rounded-xl hover:bg-orange-700">
+                    <p class="font-semibold">Clear Standby</p>
+                </button>
+                <button onclick="flushCache()" class="p-4 bg-purple-600 text-white rounded-xl hover:bg-purple-700">
+                    <p class="font-semibold">Flush Cache</p>
+                </button>
+            </div>
+        </div>
+
+        <!-- Affinity Tab -->
+        <div id="panel-affinity" class="tab-panel p-5 hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">CPU Affinity Manager</h3>
+                <span class="text-sm text-gray-500" id="cpu-count-info"></span>
+            </div>
+            <div id="affinity-presets" class="flex flex-wrap gap-2 mb-4"></div>
+            <div id="processes-list" class="max-h-96 overflow-y-auto"></div>
+        </div>
+    </div>
+</div>
+
+<div id="affinity-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full mx-4 p-6">
+        <h3 class="text-lg font-semibold mb-4">CPU Affinity: <span id="modal-process-name"></span></h3>
+        <input type="hidden" id="modal-pid">
+        <div id="cpu-checkboxes" class="grid grid-cols-4 gap-2 mb-4"></div>
+        <div class="flex justify-end gap-2">
+            <button onclick="closeAffinityModal()" class="px-4 py-2 text-gray-600">Cancelar</button>
+            <button onclick="saveAffinity()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Guardar</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API = '/api/performance';
+
+function showTab(tab) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('border-blue-500', 'text-blue-600'); b.classList.add('border-transparent', 'text-gray-500'); });
+    document.getElementById(`panel-${tab}`).classList.remove('hidden');
+    document.getElementById(`tab-${tab}`).classList.add('border-blue-500', 'text-blue-600');
+    if (tab === 'drivers') loadDrivers();
+    else if (tab === 'overclock') loadOverclockData();
+    else if (tab === 'ram') loadMemoryDetails();
+    else if (tab === 'affinity') { loadProcesses(); loadPresets(); }
+}
+
+async function loadDrivers() {
+    const res = await fetch(`${API}/drivers`);
+    const data = await res.json();
+    document.getElementById('drivers-list').innerHTML = `<table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700"><tr><th class="px-3 py-2 text-left">Nome</th><th class="px-3 py-2">Versão</th><th class="px-3 py-2">Fabricante</th></tr></thead><tbody>${(data.drivers||[]).slice(0,50).map(d=>`<tr class="border-t dark:border-gray-700"><td class="px-3 py-2">${d.name||'--'}</td><td class="px-3 py-2 text-gray-500">${d.version||'--'}</td><td class="px-3 py-2 text-gray-500">${d.manufacturer||'--'}</td></tr>`).join('')}</tbody></table>`;
+    loadDriverBackups();
+}
+
+async function checkDriverUpdates() {
+    showToast('A verificar...', 'info');
+    const res = await fetch(`${API}/drivers/updates`);
+    const data = await res.json();
+    showToast(`${data.update_count||0} atualizações`, 'success');
+}
+
+async function backupDrivers() {
+    showToast('A criar backup...', 'info');
+    const res = await fetch(`${API}/drivers/backup`, {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const data = await res.json();
+    showToast(data.message||'Backup criado', data.success?'success':'error');
+    loadDriverBackups();
+}
+
+async function loadDriverBackups() {
+    const res = await fetch(`${API}/drivers/backups`);
+    const data = await res.json();
+    document.getElementById('driver-backups').innerHTML = (data.backups||[]).map(b=>`<div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-sm flex justify-between"><span>${b.name} (${b.driver_count} drivers)</span><button onclick="restoreDrivers('${b.name}')" class="text-blue-600 text-xs">Restaurar</button></div>`).join('');
+}
+
+async function restoreDrivers(name) {
+    if(!confirm('Restaurar?'))return;
+    const res = await fetch(`${API}/drivers/restore`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({backup_name:name})});
+    const data = await res.json();
+    showToast(data.message||'OK', data.success?'success':'error');
+}
+
+async function loadOverclockData() {
+    const res = await fetch(`${API}/cpu/details`);
+    const data = await res.json();
+    if(data.success){
+        const c=data.cpu;
+        document.getElementById('cpu-freq').textContent=Math.round(c.freq_current);
+        document.getElementById('cpu-info').innerHTML=`<div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"><p class="text-sm text-gray-500">CPU</p><p class="font-medium text-sm">${c.name||'--'}</p></div><div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"><p class="text-sm text-gray-500">Cores</p><p class="font-medium">${c.cores_physical}C/${c.cores_logical}T</p></div><div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"><p class="text-sm text-gray-500">Freq</p><p class="font-medium">${c.freq_current}/${c.freq_max} MHz</p></div><div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"><p class="text-sm text-gray-500">Uso</p><p class="font-medium">${c.usage_total}%</p></div>`;
+        if(c.usage_per_core) document.getElementById('cpu-cores-usage').innerHTML=c.usage_per_core.map((u,i)=>`<div class="h-6 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden" title="Core ${i}: ${u}%"><div class="h-full bg-blue-500" style="width:${u}%"></div></div>`).join('');
+    }
+    const gres = await fetch(`${API}/gpu`);
+    const gdata = await gres.json();
+    if(gdata.gpus) document.getElementById('gpu-info').innerHTML=gdata.gpus.map(g=>`<div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg col-span-2"><p class="font-medium">${g.name}</p><p class="text-sm text-gray-500">${g.current_resolution}@${g.refresh_rate}Hz</p></div>`).join('');
+}
+
+async function loadMemoryDetails() {
+    const res = await fetch(`${API}/memory/details`);
+    const data = await res.json();
+    if(data.success){
+        const m=data.memory;
+        document.getElementById('ram-avail').textContent=`${m.available_gb}GB`;
+        document.getElementById('memory-stats').innerHTML=`<div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center"><p class="text-2xl font-bold text-blue-500">${m.total_gb}GB</p><p class="text-sm text-gray-500">Total</p></div><div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center"><p class="text-2xl font-bold text-green-500">${m.available_gb}GB</p><p class="text-sm text-gray-500">Disponível</p></div><div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center"><p class="text-2xl font-bold text-orange-500">${m.used_gb}GB</p><p class="text-sm text-gray-500">Em Uso</p></div><div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center"><p class="text-2xl font-bold text-purple-500">${m.percent}%</p><p class="text-sm text-gray-500">Utilização</p></div>`;
+    }
+}
+
+async function optimizeMemory() { showToast('A otimizar...','info'); const res=await fetch(`${API}/memory/optimize`,{method:'POST'}); const data=await res.json(); showToast(data.message||'OK',data.success?'success':'error'); loadMemoryDetails(); }
+async function emptyWorkingSets() { showToast('A limpar...','info'); const res=await fetch(`${API}/memory/empty-working-sets`,{method:'POST'}); const data=await res.json(); showToast(data.message||'OK','success'); loadMemoryDetails(); }
+async function clearStandby() { showToast('A limpar...','info'); const res=await fetch(`${API}/memory/clear-standby`,{method:'POST'}); const data=await res.json(); showToast(data.message||'OK','success'); loadMemoryDetails(); }
+async function flushCache() { showToast('A limpar...','info'); const res=await fetch(`${API}/memory/flush-cache`,{method:'POST'}); const data=await res.json(); showToast(data.message||'OK','success'); }
+
+let cpuCount=0;
+async function loadProcesses() {
+    const res = await fetch(`${API}/affinity/processes`);
+    const data = await res.json();
+    cpuCount = data.cpu_count||8;
+    document.getElementById('cpu-count-info').textContent=`${cpuCount} cores`;
+    document.getElementById('processes-list').innerHTML=`<table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700"><tr><th class="px-3 py-2 text-left">Processo</th><th class="px-3 py-2">PID</th><th class="px-3 py-2">CPU%</th><th class="px-3 py-2">Affinity</th><th></th></tr></thead><tbody>${(data.processes||[]).slice(0,50).map(p=>`<tr class="border-t dark:border-gray-700"><td class="px-3 py-2">${p.name}</td><td class="px-3 py-2 text-gray-500">${p.pid}</td><td class="px-3 py-2">${(p.cpu_percent||0).toFixed(1)}%</td><td class="px-3 py-2 text-gray-500 text-xs">${p.all_cores?'All':p.affinity.join(',')}</td><td><button onclick="openAffinityModal(${p.pid},'${p.name}',[${p.affinity}])" class="text-blue-600 text-xs">Editar</button></td></tr>`).join('')}</tbody></table>`;
+}
+
+async function loadPresets() {
+    const res = await fetch(`${API}/affinity/presets`);
+    const data = await res.json();
+    document.getElementById('affinity-presets').innerHTML=(data.presets||[]).map(p=>`<button onclick="applyPresetInfo('${p.name}','${p.cpus}')" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded text-sm hover:bg-gray-200">${p.name}</button>`).join('');
+}
+
+function applyPresetInfo(name,cpus) { showToast(`Preset "${name}": CPUs ${cpus}`,'info'); }
+
+function openAffinityModal(pid,name,affinity) {
+    document.getElementById('modal-pid').value=pid;
+    document.getElementById('modal-process-name').textContent=name;
+    document.getElementById('cpu-checkboxes').innerHTML=Array.from({length:cpuCount},(_,i)=>`<label class="flex items-center gap-1 p-2 bg-gray-50 dark:bg-gray-700 rounded"><input type="checkbox" value="${i}" ${affinity.includes(i)?'checked':''}><span class="text-sm">CPU ${i}</span></label>`).join('');
+    document.getElementById('affinity-modal').classList.remove('hidden');
+    document.getElementById('affinity-modal').classList.add('flex');
+}
+
+function closeAffinityModal() { document.getElementById('affinity-modal').classList.add('hidden'); document.getElementById('affinity-modal').classList.remove('flex'); }
+
+async function saveAffinity() {
+    const pid=parseInt(document.getElementById('modal-pid').value);
+    const cpus=[...document.querySelectorAll('#cpu-checkboxes input:checked')].map(c=>parseInt(c.value));
+    if(!cpus.length){showToast('Selecione pelo menos 1 CPU','error');return;}
+    const res=await fetch(`${API}/affinity/set`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid,cpus})});
+    const data=await res.json();
+    showToast(data.message||'OK',data.success?'success':'error');
+    closeAffinityModal();
+    loadProcesses();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{ loadDrivers(); });
+</script>
+{% endblock %}

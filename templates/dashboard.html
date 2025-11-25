@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.dashboard">Painel</span>{% endblock %}
+{% block page_key %}nav.dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- System Info Cards -->
+    <div id="stats-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <!-- CPU Card -->
+        <div class="card bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="cpu" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
+                </div>
+                <span id="cpu-percent" class="text-2xl font-bold text-blue-600 dark:text-blue-400">--%</span>
+            </div>
+            <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400" data-i18n="cpu_usage">CPU Usage</h3>
+            <div class="mt-2 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                <div id="cpu-bar" class="progress-bar h-full bg-blue-500 rounded-full" style="width: 0%"></div>
+            </div>
+            <p id="cpu-info" class="text-xs text-gray-400 mt-2">Loading...</p>
+        </div>
+        
+        <!-- RAM Card -->
+        <div class="card bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="memory-stick" class="w-5 h-5 text-green-600 dark:text-green-400"></i>
+                </div>
+                <span id="ram-percent" class="text-2xl font-bold text-green-600 dark:text-green-400">--%</span>
+            </div>
+            <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400" data-i18n="memory_usage">Memory Usage</h3>
+            <div class="mt-2 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                <div id="ram-bar" class="progress-bar h-full bg-green-500 rounded-full" style="width: 0%"></div>
+            </div>
+            <p id="ram-info" class="text-xs text-gray-400 mt-2">Loading...</p>
+        </div>
+        
+        <!-- Disk Cards Container -->
+        <div id="disk-cards-container" class="contents">
+            <!-- Disk cards will be dynamically generated -->
+            <div class="card bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
+                        <i data-lucide="hard-drive" class="w-5 h-5 text-purple-600 dark:text-purple-400"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-purple-600 dark:text-purple-400">--%</span>
+                </div>
+                <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400" data-i18n="disk_usage">Disk Usage</h3>
+                <div class="mt-2 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                    <div class="progress-bar h-full bg-purple-500 rounded-full" style="width: 0%"></div>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">Loading...</p>
+            </div>
+        </div>
+        
+        <!-- Uptime Card -->
+        <div class="card bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="clock" class="w-5 h-5 text-orange-600 dark:text-orange-400"></i>
+                </div>
+                <span id="uptime" class="text-lg font-bold text-orange-600 dark:text-orange-400">--</span>
+            </div>
+            <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400" data-i18n="system_uptime">System Uptime</h3>
+            <p id="boot-time" class="text-xs text-gray-400 mt-4">Boot: --</p>
+        </div>
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- CPU/RAM Chart -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4" data-i18n="resource_history">Resource Usage History</h3>
+            <div class="h-64">
+                <canvas id="resourceChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Disk Usage Chart -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4" data-i18n="disk_space">Disk Space</h3>
+            <div class="h-64">
+                <canvas id="diskChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Info & Processes -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- System Information -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="monitor" class="w-5 h-5"></i>
+                <span data-i18n="system_info">System Information</span>
+            </h3>
+            <div class="space-y-3" id="system-info">
+                <div class="flex justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                    <span class="text-gray-500 dark:text-gray-400" data-i18n="computer">Computer</span>
+                    <span id="info-hostname" class="font-medium">--</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                    <span class="text-gray-500 dark:text-gray-400" data-i18n="os">OS</span>
+                    <span id="info-os" class="font-medium">--</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                    <span class="text-gray-500 dark:text-gray-400" data-i18n="architecture">Architecture</span>
+                    <span id="info-arch" class="font-medium">--</span>
+                </div>
+                <div class="flex justify-between py-2 border-b border-gray-100 dark:border-gray-700">
+                    <span class="text-gray-500 dark:text-gray-400" data-i18n="processor">Processor</span>
+                    <span id="info-cpu" class="font-medium text-sm">--</span>
+                </div>
+                <div class="flex justify-between py-2">
+                    <span class="text-gray-500 dark:text-gray-400" data-i18n="user">User</span>
+                    <span id="info-user" class="font-medium">--</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Top Processes -->
+        <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold flex items-center gap-2">
+                    <i data-lucide="activity" class="w-5 h-5"></i>
+                    <span data-i18n="top_processes">Top Processes</span>
+                </h3>
+                <button onclick="loadProcesses()" class="text-sm text-primary-600 hover:text-primary-700 flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span data-i18n="refresh">Refresh</span>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
+                            <th class="pb-3 font-medium" data-i18n="process">Process</th>
+                            <th class="pb-3 font-medium">PID</th>
+                            <th class="pb-3 font-medium">CPU %</th>
+                            <th class="pb-3 font-medium">Memory</th>
+                            <th class="pb-3 font-medium" data-i18n="action">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="processes-table" class="divide-y divide-gray-100 dark:divide-gray-700">
+                        <tr><td colspan="5" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+            <span data-i18n="quick_actions">Quick Actions</span>
+        </h3>
+        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-3">
+            <a href="/cleaner" class="flex flex-col items-center gap-1 sm:gap-2 p-2 sm:p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i data-lucide="trash-2" class="w-5 h-5 sm:w-6 sm:h-6 text-red-500"></i>
+                <span class="text-xs sm:text-sm text-center" data-i18n="clean_system">Clean</span>
+            </a>
+            <a href="/startup" class="flex flex-col items-center gap-1 sm:gap-2 p-2 sm:p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i data-lucide="rocket" class="w-5 h-5 sm:w-6 sm:h-6 text-blue-500"></i>
+                <span class="text-xs sm:text-sm text-center" data-i18n="startup_apps">Startup</span>
+            </a>
+            <a href="/services" class="flex flex-col items-center gap-1 sm:gap-2 p-2 sm:p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i data-lucide="server" class="w-5 h-5 sm:w-6 sm:h-6 text-purple-500"></i>
+                <span class="text-xs sm:text-sm text-center" data-i18n="services">Services</span>
+            </a>
+            <button onclick="quickFlushDNS()" class="flex flex-col items-center gap-1 sm:gap-2 p-2 sm:p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i data-lucide="wifi" class="w-5 h-5 sm:w-6 sm:h-6 text-green-500"></i>
+                <span class="text-xs sm:text-sm text-center" data-i18n="flush_dns">DNS</span>
+            </button>
+            <a href="/quickfix" class="flex flex-col items-center gap-1 sm:gap-2 p-2 sm:p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i data-lucide="wrench" class="w-5 h-5 sm:w-6 sm:h-6 text-orange-500"></i>
+                <span class="text-xs sm:text-sm text-center" data-i18n="quick_fix">Fix</span>
+            </a>
+            <button onclick="createRestorePoint()" class="flex flex-col items-center gap-1 sm:gap-2 p-2 sm:p-4 rounded-lg bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i data-lucide="save" class="w-5 h-5 sm:w-6 sm:h-6 text-cyan-500"></i>
+                <span class="text-xs sm:text-sm text-center" data-i18n="restore_point">Restore</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let resourceChart, diskChart;
+    const chartData = { labels: [], cpu: [], ram: [] };
+    
+    // Disk colors for multiple disks
+    const diskColors = [
+        { bg: 'bg-purple-100 dark:bg-purple-900/30', icon: 'text-purple-600 dark:text-purple-400', bar: 'bg-purple-500', text: 'text-purple-600 dark:text-purple-400' },
+        { bg: 'bg-cyan-100 dark:bg-cyan-900/30', icon: 'text-cyan-600 dark:text-cyan-400', bar: 'bg-cyan-500', text: 'text-cyan-600 dark:text-cyan-400' },
+        { bg: 'bg-pink-100 dark:bg-pink-900/30', icon: 'text-pink-600 dark:text-pink-400', bar: 'bg-pink-500', text: 'text-pink-600 dark:text-pink-400' },
+        { bg: 'bg-amber-100 dark:bg-amber-900/30', icon: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' },
+        { bg: 'bg-indigo-100 dark:bg-indigo-900/30', icon: 'text-indigo-600 dark:text-indigo-400', bar: 'bg-indigo-500', text: 'text-indigo-600 dark:text-indigo-400' },
+    ];
+
+    // Update disk cards dynamically
+    function updateDiskCards(disks) {
+        const container = document.getElementById('disk-cards-container');
+        
+        container.innerHTML = disks.map((disk, index) => {
+            const color = diskColors[index % diskColors.length];
+            const driveLetter = disk.mountpoint.replace('\\', '');
+            
+            return `
+                <div class="card bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 ${color.bg} rounded-lg flex items-center justify-center">
+                            <i data-lucide="hard-drive" class="w-5 h-5 ${color.icon}"></i>
+                        </div>
+                        <span class="text-2xl font-bold ${color.text}">${disk.percent}%</span>
+                    </div>
+                    <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400">${t('disk_usage')} (${driveLetter})</h3>
+                    <div class="mt-2 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                        <div class="progress-bar h-full ${color.bar} rounded-full" style="width: ${disk.percent}%"></div>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-2">${disk.free_gb} GB free / ${disk.total_gb} GB</p>
+                </div>
+            `;
+        }).join('');
+        
+        lucide.createIcons();
+    }
+
+    // Initialize charts
+    function initCharts() {
+        const ctxResource = document.getElementById('resourceChart').getContext('2d');
+        resourceChart = new Chart(ctxResource, {
+            type: 'line',
+            data: {
+                labels: chartData.labels,
+                datasets: [
+                    {
+                        label: 'CPU %',
+                        data: chartData.cpu,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'RAM %',
+                        data: chartData.ram,
+                        borderColor: '#22c55e',
+                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: {
+                    y: { beginAtZero: true, max: 100 },
+                    x: { display: false }
+                }
+            }
+        });
+    }
+    
+    function initDiskChart(disks) {
+        const ctx = document.getElementById('diskChart').getContext('2d');
+        
+        if (diskChart) diskChart.destroy();
+        
+        // Colors for disks
+        const colors = ['#8b5cf6', '#06b6d4', '#f59e0b', '#ec4899', '#6366f1', '#14b8a6'];
+        
+        diskChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: disks.map(d => {
+                    const letter = d.mountpoint.replace('\\', '');
+                    return `${letter} (${d.used_gb}/${d.total_gb} GB)`;
+                }),
+                datasets: [{
+                    data: disks.map(d => d.used_gb),
+                    backgroundColor: disks.map((_, i) => colors[i % colors.length]),
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const disk = disks[context.dataIndex];
+                                return `${t('disk_usage')}: ${disk.percent}% (${disk.free_gb} GB ${t('free')})`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Update charts with new data
+    function updateCharts(cpu, ram) {
+        const now = new Date().toLocaleTimeString();
+        chartData.labels.push(now);
+        chartData.cpu.push(cpu);
+        chartData.ram.push(ram);
+        
+        // Keep only last 20 data points
+        if (chartData.labels.length > 20) {
+            chartData.labels.shift();
+            chartData.cpu.shift();
+            chartData.ram.shift();
+        }
+        
+        if (resourceChart) {
+            resourceChart.update('none');
+        }
+    }
+    
+    // Load dashboard data
+    async function loadDashboard() {
+        try {
+            const response = await fetch('/api/system/dashboard');
+            const data = await response.json();
+            
+            // Update CPU
+            document.getElementById('cpu-percent').textContent = data.cpu.usage_percent + '%';
+            document.getElementById('cpu-bar').style.width = data.cpu.usage_percent + '%';
+            document.getElementById('cpu-info').textContent = `${data.cpu.cores_physical} cores, ${data.cpu.frequency_current} MHz`;
+            
+            // Update RAM
+            document.getElementById('ram-percent').textContent = data.memory.percent + '%';
+            document.getElementById('ram-bar').style.width = data.memory.percent + '%';
+            document.getElementById('ram-info').textContent = `${data.memory.used_gb} / ${data.memory.total_gb} GB`;
+            
+            // Update Disks - show all disks dynamically
+            if (data.disks.length > 0) {
+                updateDiskCards(data.disks);
+                initDiskChart(data.disks);
+            }
+            
+            // Update System Info
+            document.getElementById('info-hostname').textContent = data.system.hostname;
+            document.getElementById('info-os').textContent = data.system.os;
+            document.getElementById('info-arch').textContent = data.system.architecture;
+            document.getElementById('info-cpu').textContent = data.system.processor.substring(0, 40);
+            document.getElementById('info-user').textContent = data.system.username;
+            document.getElementById('uptime').textContent = data.system.uptime;
+            document.getElementById('boot-time').textContent = 'Boot: ' + data.system.boot_time;
+            
+            // Update charts
+            updateCharts(data.cpu.usage_percent, data.memory.percent);
+            
+        } catch (error) {
+            console.error('Dashboard error:', error);
+            showToast(t('failed_load'), 'error');
+        }
+    }
+    
+    // Load processes
+    async function loadProcesses() {
+        try {
+            const response = await fetch('/api/system/processes?sort_by=memory&limit=10');
+            const data = await response.json();
+            
+            const tbody = document.getElementById('processes-table');
+            tbody.innerHTML = data.processes.map(p => `
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                    <td class="py-2 font-medium">${p.name}</td>
+                    <td class="py-2 text-gray-500">${p.pid}</td>
+                    <td class="py-2">${p.cpu_percent}%</td>
+                    <td class="py-2">${p.memory_mb} MB</td>
+                    <td class="py-2">
+                        <button onclick="killProcess(${p.pid}, '${p.name}')" class="text-red-500 hover:text-red-700">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            lucide.createIcons();
+        } catch (error) {
+            console.error('Processes error:', error);
+        }
+    }
+    
+    // Kill process
+    async function killProcess(pid, name) {
+        if (!confirm(`${t('kill_process')} "${name}" (PID: ${pid})?`)) return;
+        
+        try {
+            const response = await fetch(`/api/system/process/${pid}/kill`, { method: 'POST' });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(t('process_terminated'), 'success');
+                loadProcesses();
+            } else {
+                showToast(result.message || t('operation_failed'), 'error');
+            }
+        } catch (error) {
+            showToast(t('operation_failed'), 'error');
+        }
+    }
+    
+    // Quick actions
+    async function quickFlushDNS() {
+        try {
+            showToast(t('flushing_dns'), 'info');
+            const response = await fetch('/api/quickfix/dns/flush', { method: 'POST' });
+            const result = await response.json();
+            showToast(result.message, result.success ? 'success' : 'error');
+        } catch (error) {
+            showToast(t('operation_failed'), 'error');
+        }
+    }
+    
+    async function createRestorePoint() {
+        try {
+            showToast(t('creating_restore'), 'info');
+            const response = await fetch('/api/quickfix/restore-point/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            const result = await response.json();
+            showToast(result.message, result.success ? 'success' : 'error');
+        } catch (error) {
+            showToast(t('operation_failed'), 'error');
+        }
+    }
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        initCharts();
+        loadDashboard();
+        loadProcesses();
+        
+        // Refresh dashboard every 5 seconds
+        setInterval(loadDashboard, 5000);
+    });
+</script>
+{% endblock %}

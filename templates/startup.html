@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Startup Manager - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.startup">Gestor de Arranque</span>{% endblock %}
+{% block page_key %}nav.startup{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Actions Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <button onclick="loadStartupPrograms()" class="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span data-i18n="refresh">Refresh</span>
+            </button>
+            <button onclick="backupStartup()" class="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span data-i18n="backup">Backup</span>
+            </button>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-sm text-gray-500" data-i18n="total_programs">Total programs:</span>
+            <span id="total-count" class="font-bold">--</span>
+        </div>
+    </div>
+
+    <!-- Startup Programs Table -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="rocket" class="w-5 h-5 text-primary-500"></i>
+                <span data-i18n="startup_programs">Startup Programs</span>
+            </h3>
+            <p class="text-sm text-gray-500 mt-1" data-i18n="programs_desc">Programs that run when Windows starts</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50">
+                    <tr class="text-left text-gray-500 dark:text-gray-400">
+                        <th class="px-5 py-3 font-medium" data-i18n="status">Status</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="name">Name</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="path">Path</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="location">Location</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="startup-table" class="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tr><td colspan="5" class="px-5 py-8 text-center text-gray-500">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Backups Section -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="archive" class="w-5 h-5 text-green-500"></i>
+            <span data-i18n="backups">Startup Backups</span>
+        </h3>
+        <div id="backups-list" class="space-y-2">
+            <p class="text-gray-500 text-sm">No backups yet</p>
+        </div>
+    </div>
+</div>
+
+<!-- Add Startup Modal -->
+<div id="add-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-6 w-full max-w-md mx-4">
+        <h3 class="text-lg font-semibold mb-4" data-i18n="add_program">Add Startup Program</h3>
+        <form id="add-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1" data-i18n="name">Name</label>
+                <input type="text" id="add-name" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700" required>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1" data-i18n="path">Path</label>
+                <input type="text" id="add-path" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700" placeholder="C:\Program Files\..." required>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="add-current-user" checked class="rounded">
+                <label for="add-current-user" class="text-sm" data-i18n="current_user">Current user only</label>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeAddModal()" class="px-4 py-2 text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" data-i18n="cancel">Cancel</button>
+                <button type="submit" class="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg" data-i18n="add">Add</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let startupPrograms = [];
+
+    async function loadStartupPrograms() {
+        try {
+            const response = await fetch('/api/startup/list');
+            const data = await response.json();
+            startupPrograms = data.programs;
+            
+            document.getElementById('total-count').textContent = data.count;
+            
+            const tbody = document.getElementById('startup-table');
+            if (startupPrograms.length > 0) {
+                tbody.innerHTML = startupPrograms.map(p => `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                        <td class="px-5 py-3">
+                            <button onclick="toggleStartup('${p.name}', '${p.location}', ${!p.enabled})" 
+                                    class="w-10 h-5 rounded-full transition-colors ${p.enabled ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'} relative">
+                                <span class="absolute top-0.5 ${p.enabled ? 'right-0.5' : 'left-0.5'} w-4 h-4 bg-white rounded-full shadow transition-all"></span>
+                            </button>
+                        </td>
+                        <td class="px-5 py-3 font-medium">${p.name}</td>
+                        <td class="px-5 py-3 text-gray-500 truncate max-w-xs" title="${p.path}">${p.path}</td>
+                        <td class="px-5 py-3">
+                            <span class="px-2 py-1 rounded text-xs ${p.location.includes('HKCU') ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400'}">${p.location}</span>
+                        </td>
+                        <td class="px-5 py-3">
+                            <button onclick="removeStartup('${p.name}', '${p.location}')" class="text-red-500 hover:text-red-700 p-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-5 py-8 text-center text-gray-500">No startup programs found</td></tr>';
+            }
+            
+            lucide.createIcons();
+        } catch (error) {
+            showToast('Failed to load startup programs', 'error');
+        }
+    }
+
+    async function toggleStartup(name, location, enable) {
+        try {
+            const response = await fetch('/api/startup/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, location, enable })
+            });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(result.message, 'success');
+                loadStartupPrograms();
+            } else {
+                showToast(result.message, 'error');
+            }
+        } catch (error) {
+            showToast('Failed to toggle startup program', 'error');
+        }
+    }
+
+    async function removeStartup(name, location) {
+        if (!confirm(`Remove "${name}" from startup?`)) return;
+        
+        try {
+            const response = await fetch('/api/startup/remove', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, location })
+            });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(result.message, 'success');
+                loadStartupPrograms();
+            } else {
+                showToast(result.message, 'error');
+            }
+        } catch (error) {
+            showToast('Failed to remove startup program', 'error');
+        }
+    }
+
+    async function backupStartup() {
+        try {
+            showToast('Creating backup...', 'info');
+            const response = await fetch('/api/startup/backup', { method: 'POST' });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(result.message, 'success');
+                loadBackups();
+            } else {
+                showToast(result.message, 'error');
+            }
+        } catch (error) {
+            showToast('Failed to create backup', 'error');
+        }
+    }
+
+    async function loadBackups() {
+        try {
+            const response = await fetch('/api/startup/backups');
+            const data = await response.json();
+            
+            const container = document.getElementById('backups-list');
+            if (data.backups && data.backups.length > 0) {
+                container.innerHTML = data.backups.map(b => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                        <div>
+                            <p class="font-medium">${b.name}</p>
+                            <p class="text-xs text-gray-500">${b.timestamp} - ${b.entries.length} entries</p>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = '<p class="text-gray-500 text-sm">No backups yet</p>';
+            }
+        } catch (error) {
+            console.error('Failed to load backups:', error);
+        }
+    }
+
+    function closeAddModal() {
+        document.getElementById('add-modal').classList.add('hidden');
+        document.getElementById('add-modal').classList.remove('flex');
+    }
+
+    document.getElementById('add-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const name = document.getElementById('add-name').value;
+        const path = document.getElementById('add-path').value;
+        const currentUser = document.getElementById('add-current-user').checked;
+        
+        try {
+            const response = await fetch('/api/startup/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, path, current_user: currentUser })
+            });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(result.message, 'success');
+                closeAddModal();
+                loadStartupPrograms();
+            } else {
+                showToast(result.message, 'error');
+            }
+        } catch (error) {
+            showToast('Failed to add startup program', 'error');
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStartupPrograms();
+        loadBackups();
+    });
+</script>
+{% endblock %}

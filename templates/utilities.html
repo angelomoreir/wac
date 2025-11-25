@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}Utilitários - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.utilities">Utilitários</span>{% endblock %}
+{% block page_key %}nav.utilities{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between flex-wrap gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="file-cog" class="w-5 h-5 text-purple-600"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold">Conversores de Arquivos</h3>
+                    <p class="text-sm text-gray-500">Áudio, vídeo, imagens, documentos e PDF</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="checkDeps()" class="px-3 py-2 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    <i data-lucide="check-circle" class="w-4 h-4 inline"></i> Dependências
+                </button>
+                <button onclick="listFiles()" class="px-3 py-2 text-sm bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 transition">
+                    <i data-lucide="folder-open" class="w-4 h-4 inline"></i> Arquivos
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm">
+        <div class="border-b border-gray-200 dark:border-gray-700">
+            <nav class="flex flex-wrap">
+                <button onclick="showTab('audio')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-primary-500 text-primary-600" data-tab="audio">Áudio</button>
+                <button onclick="showTab('video')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="video">Vídeo</button>
+                <button onclick="showTab('images')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="images">Imagens</button>
+                <button onclick="showTab('docs')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="docs">Documentos</button>
+                <button onclick="showTab('pdf')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="pdf">PDF</button>
+                <button onclick="showTab('url')" class="tab-btn px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500" data-tab="url">URL→MP3</button>
+            </nav>
+        </div>
+        <div class="p-6">
+            <!-- Audio -->
+            <div id="tab-audio" class="tab-content">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <button onclick="setConv('audio','mp4')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">MP4 → MP3</button>
+                    <button onclick="setConv('audio','wav')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">WAV → MP3</button>
+                    <button onclick="setConv('audio','flac')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">FLAC → MP3</button>
+                    <button onclick="setConv('audio','ogg')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">OGG → MP3</button>
+                </div>
+                <div id="audio-form" class="hidden space-y-4">
+                    <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
+                        <input type="file" id="audio-file" class="hidden" accept=".mp4,.wav,.flac,.ogg,.m4a">
+                        <label for="audio-file" class="cursor-pointer block"><i data-lucide="upload-cloud" class="w-10 h-10 mx-auto text-gray-400 mb-2"></i><p>Selecionar arquivo</p></label>
+                        <p id="audio-name" class="text-sm text-primary-500 mt-2"></p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <select id="audio-br" class="px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm"><option value="128k">128k</option><option value="192k" selected>192k</option><option value="256k">256k</option><option value="320k">320k</option></select>
+                        <button onclick="convertAudio()" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Converter</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Video -->
+            <div id="tab-video" class="tab-content hidden">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <button onclick="setConv('video','wmv')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">WMV → MP4</button>
+                    <button onclick="setConv('video','avi')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">AVI → MP4</button>
+                    <button onclick="setConv('video','mov')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">MOV → MP4</button>
+                    <button onclick="setConv('video','mkv')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">MKV → MP4</button>
+                </div>
+                <div id="video-form" class="hidden space-y-4">
+                    <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
+                        <input type="file" id="video-file" class="hidden" accept=".wmv,.avi,.mov,.mkv">
+                        <label for="video-file" class="cursor-pointer block"><i data-lucide="upload-cloud" class="w-10 h-10 mx-auto text-gray-400 mb-2"></i><p>Selecionar arquivo</p></label>
+                        <p id="video-name" class="text-sm text-primary-500 mt-2"></p>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <select id="video-q" class="px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm"><option value="low">Baixa</option><option value="medium" selected>Média</option><option value="high">Alta</option></select>
+                        <button onclick="convertVideo()" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Converter</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Images -->
+            <div id="tab-images" class="tab-content hidden">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <button onclick="setConv('img','png-jpg')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">PNG → JPG</button>
+                    <button onclick="setConv('img','jpg-png')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">JPG → PNG</button>
+                    <button onclick="setConv('img','svg-png')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">SVG → PNG</button>
+                    <button onclick="setConv('img','gif-mp4')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">GIF → MP4</button>
+                </div>
+                <div id="img-form" class="hidden space-y-4">
+                    <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
+                        <input type="file" id="img-file" class="hidden" accept=".png,.jpg,.jpeg,.svg,.gif">
+                        <label for="img-file" class="cursor-pointer block"><i data-lucide="upload-cloud" class="w-10 h-10 mx-auto text-gray-400 mb-2"></i><p>Selecionar arquivo</p></label>
+                        <p id="img-name" class="text-sm text-primary-500 mt-2"></p>
+                    </div>
+                    <button onclick="convertImg()" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Converter</button>
+                </div>
+            </div>
+            <!-- Docs -->
+            <div id="tab-docs" class="tab-content hidden">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <button onclick="setConv('doc','docx-pdf')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">DOCX → PDF</button>
+                    <button onclick="setConv('doc','xlsx-csv')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">XLSX → CSV</button>
+                    <button onclick="setConv('doc','pptx-pdf')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">PPTX → PDF</button>
+                    <button onclick="setConv('doc','txt-pdf')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">TXT → PDF</button>
+                </div>
+                <div id="doc-form" class="hidden space-y-4">
+                    <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
+                        <input type="file" id="doc-file" class="hidden" accept=".docx,.xlsx,.pptx,.txt">
+                        <label for="doc-file" class="cursor-pointer block"><i data-lucide="upload-cloud" class="w-10 h-10 mx-auto text-gray-400 mb-2"></i><p>Selecionar arquivo</p></label>
+                        <p id="doc-name" class="text-sm text-primary-500 mt-2"></p>
+                    </div>
+                    <button onclick="convertDoc()" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Converter</button>
+                </div>
+            </div>
+            <!-- PDF -->
+            <div id="tab-pdf" class="tab-content hidden">
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <button onclick="setConv('pdf','images')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">PDF → Imagens</button>
+                    <button onclick="setConv('pdf','docx')" class="conv-btn p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 text-sm font-medium">PDF → DOCX</button>
+                </div>
+                <div id="pdf-form" class="hidden space-y-4">
+                    <div class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center">
+                        <input type="file" id="pdf-file" class="hidden" accept=".pdf">
+                        <label for="pdf-file" class="cursor-pointer block"><i data-lucide="upload-cloud" class="w-10 h-10 mx-auto text-gray-400 mb-2"></i><p>Selecionar PDF</p></label>
+                        <p id="pdf-name" class="text-sm text-primary-500 mt-2"></p>
+                    </div>
+                    <button onclick="convertPdf()" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Converter</button>
+                </div>
+            </div>
+            <!-- URL -->
+            <div id="tab-url" class="tab-content hidden">
+                <h4 class="text-lg font-semibold mb-4">Converter vídeo de URL para MP3</h4>
+                <p class="text-sm text-gray-500 mb-4">YouTube, Vimeo e outros sites suportados</p>
+                <div class="space-y-4">
+                    <input type="text" id="url-input" placeholder="Cole a URL do vídeo aqui..." class="w-full px-4 py-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                    <div class="flex items-center gap-4">
+                        <select id="url-br" class="px-3 py-2 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm"><option value="128">128k</option><option value="192" selected>192k</option><option value="256">256k</option><option value="320">320k</option></select>
+                        <button onclick="convertUrl()" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Baixar MP3</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress -->
+    <div id="progress-box" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center gap-3"><i data-lucide="loader" class="w-5 h-5 spinner text-primary-500"></i><span id="progress-text">Processando...</span></div>
+    </div>
+
+    <!-- Result -->
+    <div id="result-box" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h4 class="font-semibold mb-3 text-green-600">Conversão Concluída!</h4>
+        <div id="result-content"></div>
+    </div>
+
+    <!-- Files Modal -->
+    <div id="files-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                <h3 class="font-semibold">Arquivos Convertidos</h3>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="files-list" class="p-4 overflow-y-auto max-h-96"></div>
+            <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                <button onclick="clearFiles()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm">Limpar Tudo</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentType='', currentConv='';
+const fileInputs = {audio:'audio-file',video:'video-file',img:'img-file',doc:'doc-file',pdf:'pdf-file'};
+const forms = {audio:'audio-form',video:'video-form',img:'img-form',doc:'doc-form',pdf:'pdf-form'};
+
+function showTab(t) {
+    document.querySelectorAll('.tab-content').forEach(el=>el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(btn=>{btn.classList.remove('border-primary-500','text-primary-600');btn.classList.add('border-transparent','text-gray-500');});
+    document.getElementById('tab-'+t).classList.remove('hidden');
+    document.querySelector(`[data-tab="${t}"]`).classList.add('border-primary-500','text-primary-600');
+    document.querySelector(`[data-tab="${t}"]`).classList.remove('border-transparent','text-gray-500');
+}
+
+function setConv(type, conv) {
+    currentType=type; currentConv=conv;
+    document.querySelectorAll('.conv-btn').forEach(b=>b.classList.remove('ring-2','ring-primary-500'));
+    event.target.classList.add('ring-2','ring-primary-500');
+    if(forms[type]) document.getElementById(forms[type]).classList.remove('hidden');
+    lucide.createIcons();
+}
+
+['audio','video','img','doc','pdf'].forEach(t=>{
+    const inp=document.getElementById(fileInputs[t]);
+    if(inp) inp.onchange=()=>{document.getElementById(t+'-name').textContent=inp.files[0]?.name||'';};
+});
+
+function showProgress(msg){document.getElementById('progress-box').classList.remove('hidden');document.getElementById('progress-text').textContent=msg;lucide.createIcons();}
+function hideProgress(){document.getElementById('progress-box').classList.add('hidden');}
+function showResult(html){document.getElementById('result-box').classList.remove('hidden');document.getElementById('result-content').innerHTML=html;lucide.createIcons();}
+
+async function upload(endpoint,fileId,extra={}){
+    const file=document.getElementById(fileId).files[0];
+    if(!file){showToast('Selecione um arquivo','error');return null;}
+    showProgress('Convertendo '+file.name+'...');
+    const fd=new FormData();fd.append('file',file);
+    Object.keys(extra).forEach(k=>fd.append(k,extra[k]));
+    try{
+        const r=await fetch(endpoint,{method:'POST',body:fd});
+        const d=await r.json();
+        hideProgress();
+        if(d.success) return d;
+        showToast(d.error||d.detail||'Erro','error');return null;
+    }catch(e){hideProgress();showToast('Erro: '+e.message,'error');return null;}
+}
+
+async function convertAudio(){
+    const eps={'mp4':'/api/utilities/convert/audio/mp3','wav':'/api/utilities/convert/audio/mp3','flac':'/api/utilities/convert/audio/mp3','ogg':'/api/utilities/convert/audio/mp3'};
+    const r=await upload(eps[currentConv]||eps.mp4,'audio-file',{bitrate:document.getElementById('audio-br').value});
+    if(r)showResult(`<p>Arquivo: <b>${r.output_name}</b></p><p>Tamanho: ${r.size_formatted}</p><a href="/api/utilities/download/${r.output_name}" class="inline-block mt-2 px-4 py-2 bg-green-600 text-white rounded-lg">Download</a>`);
+}
+
+async function convertVideo(){
+    const r=await upload('/api/utilities/convert/video/mp4','video-file',{quality:document.getElementById('video-q').value});
+    if(r)showResult(`<p>Arquivo: <b>${r.output_name}</b></p><p>Tamanho: ${r.size_formatted}</p><a href="/api/utilities/download/${r.output_name}" class="inline-block mt-2 px-4 py-2 bg-green-600 text-white rounded-lg">Download</a>`);
+}
+
+async function convertImg(){
+    const eps={'png-jpg':'/api/utilities/convert/image/png-to-jpg','jpg-png':'/api/utilities/convert/image/jpg-to-png','svg-png':'/api/utilities/convert/image/svg-to-png','gif-mp4':'/api/utilities/convert/gif/mp4'};
+    const r=await upload(eps[currentConv],'img-file');
+    if(r)showResult(`<p>Arquivo: <b>${r.output_name}</b></p><p>Tamanho: ${r.size_formatted}</p><a href="/api/utilities/download/${r.output_name}" class="inline-block mt-2 px-4 py-2 bg-green-600 text-white rounded-lg">Download</a>`);
+}
+
+async function convertDoc(){
+    const eps={'docx-pdf':'/api/utilities/convert/doc/docx-to-pdf','xlsx-csv':'/api/utilities/convert/doc/xlsx-to-csv','pptx-pdf':'/api/utilities/convert/doc/pptx-to-pdf','txt-pdf':'/api/utilities/convert/doc/txt-to-pdf'};
+    const r=await upload(eps[currentConv],'doc-file');
+    if(r)showResult(`<p>Arquivo: <b>${r.output_name}</b></p><p>Tamanho: ${r.size_formatted}</p><a href="/api/utilities/download/${r.output_name}" class="inline-block mt-2 px-4 py-2 bg-green-600 text-white rounded-lg">Download</a>`);
+}
+
+async function convertPdf(){
+    const ep=currentConv==='images'?'/api/utilities/convert/pdf/to-images':'/api/utilities/convert/pdf/to-docx';
+    const r=await upload(ep,'pdf-file');
+    if(r){
+        if(r.files){
+            let html=`<p>Páginas: ${r.total_pages}</p><div class="grid grid-cols-4 gap-2 mt-2">`;
+            r.files.forEach(f=>html+=`<a href="/api/utilities/download/${f.name}" class="p-2 bg-gray-100 dark:bg-gray-700 rounded text-xs text-center hover:bg-gray-200">${f.name}</a>`);
+            html+='</div>';showResult(html);
+        }else showResult(`<p>Arquivo: <b>${r.output_name}</b></p><a href="/api/utilities/download/${r.output_name}" class="inline-block mt-2 px-4 py-2 bg-green-600 text-white rounded-lg">Download</a>`);
+    }
+}
+
+async function convertUrl(){
+    const url=document.getElementById('url-input').value.trim();
+    if(!url){showToast('Cole uma URL','error');return;}
+    showProgress('Baixando e convertendo...');
+    const fd=new FormData();fd.append('url',url);fd.append('bitrate',document.getElementById('url-br').value);
+    try{
+        const r=await fetch('/api/utilities/convert/url/to-mp3',{method:'POST',body:fd});
+        const d=await r.json();hideProgress();
+        if(d.success)showResult(`<p>Título: <b>${d.title||d.output_name}</b></p><p>Tamanho: ${d.size_formatted}</p><a href="/api/utilities/download/${d.output_name}" class="inline-block mt-2 px-4 py-2 bg-green-600 text-white rounded-lg">Download</a>`);
+        else showToast(d.error||d.detail||'Erro','error');
+    }catch(e){hideProgress();showToast('Erro: '+e.message,'error');}
+}
+
+async function checkDeps(){
+    const r=await fetch('/api/utilities/dependencies');const d=await r.json();
+    let html='<div class="grid grid-cols-2 gap-2">';
+    Object.entries(d.dependencies).forEach(([k,v])=>html+=`<div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full ${v?'bg-green-500':'bg-red-500'}"></span><span>${k}</span></div>`);
+    html+='</div>';showResult(html);
+}
+
+async function listFiles(){
+    const r=await fetch('/api/utilities/files');const d=await r.json();
+    let html=d.files.length?'<div class="space-y-2">':'<p class="text-gray-500">Nenhum arquivo</p>';
+    d.files.forEach(f=>html+=`<div class="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700/50 rounded"><span class="truncate">${f.name}</span><a href="/api/utilities/download/${f.name}" class="text-primary-500 text-sm">Download</a></div>`);
+    if(d.files.length)html+='</div>';
+    document.getElementById('files-list').innerHTML=html;
+    document.getElementById('files-modal').classList.remove('hidden');
+}
+function closeModal(){document.getElementById('files-modal').classList.add('hidden');}
+async function clearFiles(){if(confirm('Limpar todos os arquivos?')){await fetch('/api/utilities/files',{method:'DELETE'});listFiles();showToast('Arquivos removidos','success');}}
+</script>
+{% endblock %}

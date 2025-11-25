@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Rede - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.network">Ferramentas de Rede</span>{% endblock %}
+{% block page_key %}nav.network{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-2xl font-bold text-green-500" id="download-speed">--</div>
+            <div class="text-sm text-gray-500">Download</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-2xl font-bold text-blue-500" id="upload-speed">--</div>
+            <div class="text-sm text-gray-500">Upload</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-2xl font-bold text-purple-500" id="open-ports">--</div>
+            <div class="text-sm text-gray-500">Portas Abertas</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 text-center">
+            <div class="text-2xl font-bold text-orange-500" id="wifi-signal">--</div>
+            <div class="text-sm text-gray-500">WiFi Signal</div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm">
+        <div class="border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
+            <nav class="flex -mb-px">
+                <button onclick="showTab('monitor')" id="tab-monitor" class="tab-btn px-5 py-3 text-sm font-medium border-b-2 border-blue-500 text-blue-600 whitespace-nowrap">Monitor</button>
+                <button onclick="showTab('ports')" id="tab-ports" class="tab-btn px-5 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 whitespace-nowrap">Port Scanner</button>
+                <button onclick="showTab('hosts')" id="tab-hosts" class="tab-btn px-5 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 whitespace-nowrap">Hosts</button>
+                <button onclick="showTab('dns')" id="tab-dns" class="tab-btn px-5 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 whitespace-nowrap">DNS</button>
+                <button onclick="showTab('wifi')" id="tab-wifi" class="tab-btn px-5 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 whitespace-nowrap">WiFi</button>
+            </nav>
+        </div>
+
+        <!-- Network Monitor -->
+        <div id="panel-monitor" class="tab-panel p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Network Monitor</h3>
+                <button onclick="measureSpeed()" class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg">Medir Velocidade</button>
+            </div>
+            <div id="interfaces-list" class="space-y-3 mb-6"></div>
+            <h4 class="font-medium mb-2">Conexões por Processo</h4>
+            <div id="connections-list" class="max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <!-- Port Scanner -->
+        <div id="panel-ports" class="tab-panel p-5 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Port Scanner</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="scan-host" value="127.0.0.1" class="px-3 py-1.5 border rounded-lg text-sm dark:bg-gray-700 dark:border-gray-600 w-32">
+                    <button onclick="scanPorts()" class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg">Scan</button>
+                </div>
+            </div>
+            <h4 class="font-medium mb-2">Portas em Escuta (LISTEN)</h4>
+            <div id="listening-ports" class="max-h-48 overflow-y-auto mb-4"></div>
+            <h4 class="font-medium mb-2">Resultados do Scan</h4>
+            <div id="scan-results" class="text-sm text-gray-500">Clique em Scan para iniciar</div>
+        </div>
+
+        <!-- Hosts Editor -->
+        <div id="panel-hosts" class="tab-panel p-5 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Hosts File Editor</h3>
+                <button onclick="showAddHost()" class="px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg">+ Adicionar</button>
+            </div>
+            <div class="p-3 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 rounded-lg mb-4 text-sm">
+                ⚠️ Editar o ficheiro hosts requer permissões de Administrador
+            </div>
+            <div id="hosts-list" class="space-y-2"></div>
+            <div id="add-host-form" class="hidden mt-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="grid grid-cols-2 gap-4 mb-3">
+                    <input type="text" id="new-host-ip" placeholder="IP (ex: 127.0.0.1)" class="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600">
+                    <input type="text" id="new-host-name" placeholder="Hostname (ex: exemplo.local)" class="px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600">
+                </div>
+                <button onclick="addHostEntry()" class="px-4 py-2 bg-green-600 text-white rounded-lg">Guardar</button>
+                <button onclick="hideAddHost()" class="px-4 py-2 text-gray-600">Cancelar</button>
+            </div>
+        </div>
+
+        <!-- DNS Benchmark -->
+        <div id="panel-dns" class="tab-panel p-5 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">DNS Benchmark</h3>
+                <button onclick="runDnsBenchmark()" class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg">Testar DNS</button>
+            </div>
+            <h4 class="font-medium mb-2">DNS Atual</h4>
+            <div id="current-dns" class="mb-4 text-sm"></div>
+            <h4 class="font-medium mb-2">Resultados do Benchmark</h4>
+            <div id="dns-results" class="space-y-2"></div>
+        </div>
+
+        <!-- WiFi Analyzer -->
+        <div id="panel-wifi" class="tab-panel p-5 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">WiFi Analyzer</h3>
+                <button onclick="loadWifiData()" class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg">Atualizar</button>
+            </div>
+            <div id="wifi-current" class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg mb-4"></div>
+            <h4 class="font-medium mb-2">Redes Disponíveis</h4>
+            <div id="wifi-networks" class="space-y-2 mb-4"></div>
+            <h4 class="font-medium mb-2">Uso de Canais (2.4GHz)</h4>
+            <div id="channel-usage" class="flex gap-1"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API = '/api/network';
+
+function showTab(tab) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('border-blue-500', 'text-blue-600'); b.classList.add('border-transparent', 'text-gray-500'); });
+    document.getElementById(`panel-${tab}`).classList.remove('hidden');
+    document.getElementById(`tab-${tab}`).classList.add('border-blue-500', 'text-blue-600');
+    if (tab === 'monitor') loadNetworkData();
+    else if (tab === 'ports') loadPorts();
+    else if (tab === 'hosts') loadHosts();
+    else if (tab === 'dns') loadDns();
+    else if (tab === 'wifi') loadWifiData();
+}
+
+// ============== NETWORK MONITOR ==============
+async function loadNetworkData() {
+    const res = await fetch(`${API}/stats`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('interfaces-list').innerHTML = data.interfaces.filter(i => i.is_up).map(i => `
+            <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg flex justify-between items-center">
+                <div><p class="font-medium">${i.name}</p><p class="text-sm text-gray-500">${i.ipv4 || '--'}</p></div>
+                <div class="text-right text-sm">
+                    <p class="text-green-600">↓ ${formatBytes(i.bytes_recv)}</p>
+                    <p class="text-blue-600">↑ ${formatBytes(i.bytes_sent)}</p>
+                </div>
+            </div>
+        `).join('');
+    }
+    loadConnections();
+}
+
+async function loadConnections() {
+    const res = await fetch(`${API}/connections`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('connections-list').innerHTML = `<table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700"><tr><th class="px-3 py-2 text-left">Processo</th><th class="px-3 py-2">PID</th><th class="px-3 py-2">Conexões</th></tr></thead><tbody>${data.processes.slice(0,20).map(p=>`<tr class="border-t dark:border-gray-700"><td class="px-3 py-2">${p.name}</td><td class="px-3 py-2 text-gray-500">${p.pid}</td><td class="px-3 py-2">${p.connections.length}</td></tr>`).join('')}</tbody></table>`;
+    }
+}
+
+async function measureSpeed() {
+    showToast('A medir velocidade...', 'info');
+    const res = await fetch(`${API}/speed`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('download-speed').textContent = `${data.download_mbps} Mbps`;
+        document.getElementById('upload-speed').textContent = `${data.upload_mbps} Mbps`;
+        showToast(`Download: ${data.download_mbps} Mbps, Upload: ${data.upload_mbps} Mbps`, 'success');
+    }
+}
+
+// ============== PORT SCANNER ==============
+async function loadPorts() {
+    const res = await fetch(`${API}/ports`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('open-ports').textContent = data.ports.length;
+        document.getElementById('listening-ports').innerHTML = `<table class="w-full text-sm"><thead class="bg-gray-50 dark:bg-gray-700"><tr><th class="px-3 py-2">Porta</th><th class="px-3 py-2 text-left">Serviço</th><th class="px-3 py-2 text-left">Processo</th></tr></thead><tbody>${data.ports.map(p=>`<tr class="border-t dark:border-gray-700"><td class="px-3 py-2 font-mono">${p.port}</td><td class="px-3 py-2">${p.service||'--'}</td><td class="px-3 py-2 text-gray-500">${p.process} (${p.pid})</td></tr>`).join('')}</tbody></table>`;
+    }
+}
+
+async function scanPorts() {
+    const host = document.getElementById('scan-host').value;
+    showToast(`A fazer scan de ${host}...`, 'info');
+    const res = await fetch(`${API}/ports/scan`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({host})});
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('scan-results').innerHTML = data.open_ports.length ? `<div class="grid grid-cols-4 gap-2">${data.open_ports.map(p=>`<div class="p-2 bg-green-100 dark:bg-green-900/30 rounded text-center"><span class="font-mono font-bold">${p.port}</span><br><span class="text-xs">${p.service||'--'}</span></div>`).join('')}</div>` : '<p class="text-gray-500">Nenhuma porta aberta encontrada</p>';
+        showToast(`${data.open_ports.length} portas abertas em ${host}`, 'success');
+    }
+}
+
+// ============== HOSTS FILE ==============
+async function loadHosts() {
+    const res = await fetch(`${API}/hosts`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('hosts-list').innerHTML = data.entries.length ? data.entries.map(e=>`
+            <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div><span class="font-mono text-blue-600">${e.ip}</span> → <span class="font-medium">${e.hostname}</span></div>
+                <button onclick="removeHost('${e.hostname}')" class="text-red-500 hover:text-red-700 text-sm">Remover</button>
+            </div>
+        `).join('') : '<p class="text-gray-500">Nenhuma entrada personalizada</p>';
+    }
+}
+
+function showAddHost() { document.getElementById('add-host-form').classList.remove('hidden'); }
+function hideAddHost() { document.getElementById('add-host-form').classList.add('hidden'); }
+
+async function addHostEntry() {
+    const ip = document.getElementById('new-host-ip').value;
+    const hostname = document.getElementById('new-host-name').value;
+    if (!ip || !hostname) { showToast('Preencha IP e hostname', 'error'); return; }
+    const res = await fetch(`${API}/hosts`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip,hostname})});
+    const data = await res.json();
+    showToast(data.message || data.error, data.success?'success':'error');
+    if (data.success) { hideAddHost(); loadHosts(); }
+}
+
+async function removeHost(hostname) {
+    if (!confirm(`Remover "${hostname}"?`)) return;
+    const res = await fetch(`${API}/hosts/${hostname}`, {method:'DELETE'});
+    const data = await res.json();
+    showToast(data.message || data.error, data.success?'success':'error');
+    loadHosts();
+}
+
+// ============== DNS BENCHMARK ==============
+async function loadDns() {
+    const res = await fetch(`${API}/dns/current`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('current-dns').innerHTML = data.servers.map(s=>`<div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded mb-1"><strong>${s.interface}:</strong> ${s.dns.join(', ')}</div>`).join('') || 'Não encontrado';
+    }
+}
+
+async function runDnsBenchmark() {
+    showToast('A testar DNS (pode demorar)...', 'info');
+    const res = await fetch(`${API}/dns/benchmark`);
+    const data = await res.json();
+    if (data.success) {
+        document.getElementById('dns-results').innerHTML = data.results.map((r,i)=>`
+            <div class="flex justify-between items-center p-3 ${i===0?'bg-green-100 dark:bg-green-900/30':'bg-gray-50 dark:bg-gray-700/50'} rounded-lg">
+                <div><span class="font-medium">${r.name}</span> <span class="text-gray-500 text-sm">(${r.ip})</span></div>
+                <div class="font-mono ${i===0?'text-green-600 font-bold':''}">${r.avg_ms} ms</div>
+            </div>
+        `).join('');
+        showToast(`DNS mais rápido: ${data.fastest.name} (${data.fastest.avg_ms}ms)`, 'success');
+    }
+}
+
+// ============== WIFI ANALYZER ==============
+async function loadWifiData() {
+    // Current connection
+    const infoRes = await fetch(`${API}/wifi/info`);
+    const info = await infoRes.json();
+    if (info.success) {
+        document.getElementById('wifi-signal').textContent = info.info.signal || '--';
+        document.getElementById('wifi-current').innerHTML = info.connected ? 
+            `<div class="flex justify-between"><div><p class="font-semibold text-lg">${info.info.ssid||'--'}</p><p class="text-sm text-gray-500">Canal: ${info.info.channel||'--'}</p></div><div class="text-right"><p class="text-2xl font-bold text-green-500">${info.info.signal||'--'}</p><p class="text-sm text-gray-500">Sinal</p></div></div>` :
+            '<p class="text-gray-500">Não conectado a WiFi</p>';
+    }
+    
+    // Networks
+    const netsRes = await fetch(`${API}/wifi/networks`);
+    const nets = await netsRes.json();
+    if (nets.success) {
+        document.getElementById('wifi-networks').innerHTML = nets.networks.slice(0,10).map(n=>`
+            <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div><p class="font-medium">${n.ssid||'(Oculto)'}</p><p class="text-xs text-gray-500">Canal ${n.channel} • ${n.auth||'--'}</p></div>
+                <div class="flex items-center gap-2">
+                    <div class="w-20 h-2 bg-gray-200 rounded-full overflow-hidden"><div class="h-full ${n.signal>70?'bg-green-500':n.signal>40?'bg-yellow-500':'bg-red-500'}" style="width:${n.signal}%"></div></div>
+                    <span class="text-sm font-mono w-12 text-right">${n.signal}%</span>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // Channels
+    const chRes = await fetch(`${API}/wifi/channels`);
+    const ch = await chRes.json();
+    if (ch.success) {
+        const channels = [1,2,3,4,5,6,7,8,9,10,11];
+        document.getElementById('channel-usage').innerHTML = channels.map(c=>{
+            const count = ch.channels[c]?.count || 0;
+            const isRec = c === ch.recommended;
+            return `<div class="flex-1 text-center"><div class="h-16 flex items-end justify-center"><div class="w-full ${isRec?'bg-green-500':'bg-blue-500'} rounded-t" style="height:${Math.min(count*20+10,100)}%"></div></div><p class="text-xs mt-1 ${isRec?'font-bold text-green-600':''}">${c}</p><p class="text-xs text-gray-500">${count}</p></div>`;
+        }).join('');
+    }
+}
+
+function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+    if (bytes < 1073741824) return (bytes/1048576).toFixed(1) + ' MB';
+    return (bytes/1073741824).toFixed(2) + ' GB';
+}
+
+document.addEventListener('DOMContentLoaded', () => { loadNetworkData(); loadPorts(); });
+</script>
+{% endblock %}

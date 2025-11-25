@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+{% block title %}Automação - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.automation">Automação</span>{% endblock %}
+{% block page_key %}nav.automation{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Cleaning Profiles -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-5 h-5 text-purple-500"></i>
+                <span data-i18n="cleaning_profiles">Perfis de Limpeza</span>
+            </h3>
+            <button onclick="showNewProfileModal()" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg flex items-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Novo Perfil</span>
+            </button>
+        </div>
+        <div id="profiles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <p class="text-gray-500 text-center py-4 col-span-full" data-i18n="loading">A carregar...</p>
+        </div>
+    </div>
+
+    <!-- Config Backup -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="archive" class="w-5 h-5 text-blue-500"></i>
+                <span data-i18n="config_backup">Backup de Configurações</span>
+            </h3>
+            <button onclick="createBackup()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Criar Backup</span>
+            </button>
+        </div>
+        <p class="text-sm text-gray-500 mb-4">Guarda configurações do QCS, chaves de registo importantes, plano de energia e tarefas agendadas.</p>
+        <div id="backups-list" class="space-y-2 max-h-64 overflow-y-auto">
+            <p class="text-gray-500 text-center py-4" data-i18n="loading">A carregar...</p>
+        </div>
+    </div>
+
+    <!-- System Restore -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="history" class="w-5 h-5 text-green-500"></i>
+                <span data-i18n="system_restore">Restauro do Sistema</span>
+            </h3>
+            <button onclick="createRestorePoint()" class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm rounded-lg flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Criar Ponto</span>
+            </button>
+        </div>
+        <div id="restore-info" class="mb-4 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+            <div class="flex items-center gap-4 text-sm">
+                <div>
+                    <span class="text-gray-500">Espaço usado:</span>
+                    <span id="restore-space" class="font-medium">--</span>
+                </div>
+            </div>
+        </div>
+        <div id="restore-points" class="space-y-2 max-h-80 overflow-y-auto">
+            <p class="text-gray-500 text-center py-4" data-i18n="loading">A carregar...</p>
+        </div>
+    </div>
+</div>
+
+<!-- New Profile Modal -->
+<div id="profile-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-lg w-full mx-4 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold">Novo Perfil de Limpeza</h3>
+            <button onclick="closeProfileModal()" class="text-gray-500 hover:text-gray-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Nome</label>
+                <input type="text" id="profile-name" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Descrição</label>
+                <input type="text" id="profile-desc" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-2">Ações</label>
+                <div class="space-y-2">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="act-temp" checked class="rounded">
+                        <span class="text-sm">Limpar ficheiros temporários</span>
+                    </label>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="act-prefetch" class="rounded">
+                        <span class="text-sm">Limpar Prefetch</span>
+                    </label>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="act-memory" class="rounded">
+                        <span class="text-sm">Libertar memória</span>
+                    </label>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="act-browser" class="rounded">
+                        <span class="text-sm">Limpar cache do browser</span>
+                    </label>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="act-visual" class="rounded">
+                        <span class="text-sm">Desativar efeitos visuais</span>
+                    </label>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-4">
+                <button onclick="closeProfileModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancelar</button>
+                <button onclick="saveNewProfile()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API = '/api/automation';
+
+const PROFILE_COLORS = {
+    purple: 'from-purple-500 to-purple-600',
+    blue: 'from-blue-500 to-blue-600',
+    green: 'from-green-500 to-green-600',
+    orange: 'from-orange-500 to-orange-600',
+    red: 'from-red-500 to-red-600',
+    gray: 'from-gray-500 to-gray-600'
+};
+
+// ============== PROFILES ==============
+async function loadProfiles() {
+    try {
+        const res = await fetch(`${API}/profiles`);
+        const data = await res.json();
+        
+        if (data.profiles) {
+            document.getElementById('profiles-grid').innerHTML = data.profiles.map(p => `
+                <div class="relative group">
+                    <div class="p-4 rounded-xl bg-gradient-to-br ${PROFILE_COLORS[p.color] || PROFILE_COLORS.gray} text-white">
+                        <div class="flex items-center gap-3 mb-3">
+                            <i data-lucide="${p.icon || 'settings'}" class="w-8 h-8"></i>
+                            <div>
+                                <h4 class="font-semibold text-lg">${p.name}</h4>
+                            </div>
+                        </div>
+                        <p class="text-sm text-white/80 mb-4">${p.description}</p>
+                        <div class="flex gap-2">
+                            <button onclick="applyProfile('${p.id}')" class="flex-1 px-3 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium">
+                                <i data-lucide="play" class="w-4 h-4 inline mr-1"></i> Aplicar
+                            </button>
+                            ${!['gaming', 'work', 'battery', 'maintenance', 'privacy'].includes(p.id) ? `
+                            <button onclick="deleteProfile('${p.id}')" class="px-3 py-2 bg-white/20 hover:bg-red-500/50 rounded-lg text-sm">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+    } catch (e) {
+        console.error('Error loading profiles:', e);
+    }
+}
+
+async function applyProfile(profileId) {
+    showToast('A aplicar perfil...', 'info');
+    try {
+        const res = await fetch(`${API}/profiles/${profileId}/apply`, { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.success) {
+            let msg = `Perfil "${data.profile}" aplicado!\n`;
+            msg += `${data.actions_executed.length} ações executadas`;
+            showToast(msg, 'success');
+            
+            // Show details
+            if (data.actions_executed.length > 0) {
+                console.log('Ações executadas:', data.actions_executed);
+            }
+            if (data.errors.length > 0) {
+                console.warn('Erros:', data.errors);
+            }
+        } else {
+            showToast(data.error || 'Erro ao aplicar perfil', 'error');
+        }
+    } catch (e) {
+        showToast('Erro ao aplicar perfil', 'error');
+    }
+}
+
+async function deleteProfile(profileId) {
+    if (!confirm('Eliminar este perfil?')) return;
+    try {
+        const res = await fetch(`${API}/profiles/${profileId}`, { method: 'DELETE' });
+        const data = await res.json();
+        showToast(data.message || 'Perfil eliminado', data.success ? 'success' : 'error');
+        loadProfiles();
+    } catch (e) {
+        showToast('Erro ao eliminar', 'error');
+    }
+}
+
+function showNewProfileModal() {
+    document.getElementById('profile-modal').classList.remove('hidden');
+    document.getElementById('profile-modal').classList.add('flex');
+    lucide.createIcons();
+}
+
+function closeProfileModal() {
+    document.getElementById('profile-modal').classList.add('hidden');
+    document.getElementById('profile-modal').classList.remove('flex');
+}
+
+async function saveNewProfile() {
+    const name = document.getElementById('profile-name').value.trim();
+    const desc = document.getElementById('profile-desc').value.trim();
+    
+    if (!name) {
+        showToast('Nome é obrigatório', 'error');
+        return;
+    }
+    
+    const profile = {
+        id: name.toLowerCase().replace(/\s+/g, '_'),
+        name: name,
+        description: desc || 'Perfil personalizado',
+        icon: 'settings',
+        color: 'gray',
+        actions: {
+            clear_temp: document.getElementById('act-temp').checked,
+            clear_prefetch: document.getElementById('act-prefetch').checked,
+            clear_memory: document.getElementById('act-memory').checked,
+            clear_browser_cache: document.getElementById('act-browser').checked,
+            disable_visual_effects: document.getElementById('act-visual').checked,
+            disable_services: [],
+            kill_processes: [],
+            set_power_plan: null
+        }
+    };
+    
+    try {
+        const res = await fetch(`${API}/profiles`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(profile)
+        });
+        const data = await res.json();
+        showToast(data.message || 'Perfil criado', data.success ? 'success' : 'error');
+        closeProfileModal();
+        loadProfiles();
+    } catch (e) {
+        showToast('Erro ao criar perfil', 'error');
+    }
+}
+
+// ============== BACKUPS ==============
+async function loadBackups() {
+    try {
+        const res = await fetch(`${API}/backups`);
+        const data = await res.json();
+        
+        const container = document.getElementById('backups-list');
+        if (data.backups && data.backups.length > 0) {
+            container.innerHTML = data.backups.map(b => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div>
+                        <p class="font-medium">${b.filename}</p>
+                        <p class="text-xs text-gray-500">${b.created?.substring(0, 19).replace('T', ' ')} • ${b.size_mb} MB</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="restoreBackup('${b.filename}')" class="px-3 py-1 text-sm bg-blue-100 text-blue-700 hover:bg-blue-200 rounded">
+                            <i data-lucide="upload" class="w-3 h-3 inline"></i> Restaurar
+                        </button>
+                        <button onclick="deleteBackup('${b.filename}')" class="px-3 py-1 text-sm bg-red-100 text-red-700 hover:bg-red-200 rounded">
+                            <i data-lucide="trash-2" class="w-3 h-3 inline"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        } else {
+            container.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum backup encontrado</p>';
+        }
+    } catch (e) {
+        console.error('Error loading backups:', e);
+    }
+}
+
+async function createBackup() {
+    showToast('A criar backup...', 'info');
+    try {
+        const res = await fetch(`${API}/backups`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            showToast(`Backup criado (${data.size_mb} MB, ${data.items_backed_up.length} itens)`, 'success');
+            loadBackups();
+        } else {
+            showToast(data.error || 'Erro ao criar backup', 'error');
+        }
+    } catch (e) {
+        showToast('Erro ao criar backup', 'error');
+    }
+}
+
+async function restoreBackup(filename) {
+    if (!confirm(`Restaurar backup "${filename}"? Isto substituirá as configurações atuais do QCS.`)) return;
+    
+    try {
+        const res = await fetch(`${API}/backups/${filename}/restore`, { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.success) {
+            showToast(data.message, 'success');
+            if (data.note) {
+                alert(data.note);
+            }
+        } else {
+            showToast(data.error || 'Erro ao restaurar', 'error');
+        }
+    } catch (e) {
+        showToast('Erro ao restaurar', 'error');
+    }
+}
+
+async function deleteBackup(filename) {
+    if (!confirm(`Eliminar backup "${filename}"?`)) return;
+    
+    try {
+        const res = await fetch(`${API}/backups/${filename}`, { method: 'DELETE' });
+        const data = await res.json();
+        showToast(data.message || 'Backup eliminado', data.success ? 'success' : 'error');
+        loadBackups();
+    } catch (e) {
+        showToast('Erro ao eliminar', 'error');
+    }
+}
+
+// ============== SYSTEM RESTORE ==============
+async function loadRestorePoints() {
+    try {
+        const res = await fetch(`${API}/restore-points`);
+        const data = await res.json();
+        
+        const container = document.getElementById('restore-points');
+        if (data.restore_points && data.restore_points.length > 0) {
+            container.innerHTML = data.restore_points.map(rp => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div class="flex-1">
+                        <p class="font-medium">${rp.description || 'Ponto de Restauro'}</p>
+                        <p class="text-xs text-gray-500">
+                            <span class="inline-block px-2 py-0.5 bg-gray-200 dark:bg-gray-600 rounded mr-2">${rp.type}</span>
+                            ${rp.created}
+                        </p>
+                    </div>
+                    <button onclick="showRestoreCommand(${rp.id}, '${rp.description}')" class="px-3 py-1 text-sm bg-green-100 text-green-700 hover:bg-green-200 rounded">
+                        <i data-lucide="undo-2" class="w-3 h-3 inline"></i> Restaurar
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        } else {
+            container.innerHTML = '<p class="text-gray-500 text-center py-4">Nenhum ponto de restauro encontrado</p>';
+        }
+        
+        // Load space info
+        loadRestoreSpace();
+        
+    } catch (e) {
+        console.error('Error loading restore points:', e);
+    }
+}
+
+async function loadRestoreSpace() {
+    try {
+        const res = await fetch(`${API}/restore-space`);
+        const data = await res.json();
+        document.getElementById('restore-space').textContent = data.used_space || '--';
+    } catch (e) {}
+}
+
+async function createRestorePoint() {
+    const desc = prompt('Descrição do ponto de restauro:', 'QCS Manual Restore Point');
+    if (!desc) return;
+    
+    showToast('A criar ponto de restauro...', 'info');
+    try {
+        const res = await fetch(`${API}/restore-points`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description: desc })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            showToast(data.message, 'success');
+            loadRestorePoints();
+        } else {
+            showToast(data.error || 'Erro (requer permissões de Admin)', 'error');
+        }
+    } catch (e) {
+        showToast('Erro ao criar ponto de restauro', 'error');
+    }
+}
+
+function showRestoreCommand(id, desc) {
+    alert(`Para restaurar o sistema para "${desc}":\n\n1. Abra PowerShell como Administrador\n2. Execute:\n   Restore-Computer -RestorePoint ${id}\n\n⚠️ O sistema será reiniciado durante o processo.`);
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    loadProfiles();
+    loadBackups();
+    loadRestorePoints();
+});
+</script>
+{% endblock %}

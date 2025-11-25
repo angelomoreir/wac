@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+
+{% block title %}System Cleaner - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.cleaner">Limpeza</span>{% endblock %}
+{% block page_key %}nav.cleaner{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="folder" class="w-5 h-5 text-red-600"></i>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold" id="temp-size">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="temp_files">Temp Files</p>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="globe" class="w-5 h-5 text-orange-600"></i>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold" id="browser-size">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="browser_cache">Browser Cache</p>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="trash-2" class="w-5 h-5 text-blue-600"></i>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold" id="total-cleanable">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="total_space">Total Cleanable</p>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+                    <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold" id="last-cleaned">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="last_cleaned">Last Cleaned</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-wrap gap-3">
+        <button onclick="scanAll()" id="scan-btn" class="flex items-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition">
+            <i data-lucide="search" class="w-5 h-5"></i>
+            <span data-i18n="scan_all">Scan System</span>
+        </button>
+        <button onclick="cleanAll()" id="clean-btn" class="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition" disabled>
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+            <span data-i18n="clean_all">Clean All</span>
+        </button>
+        <button onclick="emptyRecycleBin()" class="flex items-center gap-2 px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition">
+            <i data-lucide="trash" class="w-5 h-5"></i>
+            <span data-i18n="recycle_bin">Empty Recycle Bin</span>
+        </button>
+    </div>
+
+    <!-- Progress Bar -->
+    <div id="progress-container" class="hidden bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-2">
+            <span id="progress-text" class="text-sm font-medium">Scanning...</span>
+            <span id="progress-percent" class="text-sm text-gray-500">0%</span>
+        </div>
+        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div id="progress-bar" class="progress-bar h-full bg-primary-500 rounded-full" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Cleaning Options -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Temp Files Section -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold flex items-center gap-2">
+                    <i data-lucide="folder" class="w-5 h-5 text-red-500"></i>
+                    <span data-i18n="temp_files">Temporary Files</span>
+                </h3>
+                <button onclick="cleanTemp()" class="text-sm text-red-600 hover:text-red-700 flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span data-i18n="clean">Clean</span>
+                </button>
+            </div>
+            <div id="temp-files-list" class="max-h-64 overflow-y-auto space-y-2">
+                <p class="text-gray-500 text-sm" data-i18n="click_scan">Click "Scan System" to see files</p>
+            </div>
+        </div>
+
+        <!-- Browser Cache Section -->
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold flex items-center gap-2">
+                    <i data-lucide="globe" class="w-5 h-5 text-orange-500"></i>
+                    <span data-i18n="browser_cache">Browser Cache</span>
+                </h3>
+                <button onclick="cleanBrowser()" class="text-sm text-orange-600 hover:text-orange-700 flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span data-i18n="clean_all">Clean All</span>
+                </button>
+            </div>
+            <div id="browser-cache-list" class="space-y-3">
+                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded flex items-center justify-center">
+                            <span class="text-xs font-bold text-blue-600">C</span>
+                        </div>
+                        <div>
+                            <p class="font-medium">Chrome</p>
+                            <p class="text-xs text-gray-500" id="chrome-size">--</p>
+                        </div>
+                    </div>
+                    <button onclick="cleanBrowser('chrome')" class="text-xs text-red-500 hover:text-red-700">Clean</button>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-cyan-100 dark:bg-cyan-900/30 rounded flex items-center justify-center">
+                            <span class="text-xs font-bold text-cyan-600">E</span>
+                        </div>
+                        <div>
+                            <p class="font-medium">Edge</p>
+                            <p class="text-xs text-gray-500" id="edge-size">--</p>
+                        </div>
+                    </div>
+                    <button onclick="cleanBrowser('edge')" class="text-xs text-red-500 hover:text-red-700">Clean</button>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded flex items-center justify-center">
+                            <span class="text-xs font-bold text-orange-600">F</span>
+                        </div>
+                        <div>
+                            <p class="font-medium">Firefox</p>
+                            <p class="text-xs text-gray-500" id="firefox-size">--</p>
+                        </div>
+                    </div>
+                    <button onclick="cleanBrowser('firefox')" class="text-xs text-red-500 hover:text-red-700">Clean</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cleanup History -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="history" class="w-5 h-5"></i>
+            <span data-i18n="cleanup_history">Cleanup History</span>
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-500 border-b border-gray-200 dark:border-gray-700">
+                        <th class="pb-3 font-medium" data-i18n="date">Date</th>
+                        <th class="pb-3 font-medium" data-i18n="type">Type</th>
+                        <th class="pb-3 font-medium" data-i18n="files">Files</th>
+                        <th class="pb-3 font-medium" data-i18n="space_freed">Size Cleaned</th>
+                        <th class="pb-3 font-medium" data-i18n="status">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="history-table" class="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tr><td colspan="5" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let scanResults = null;
+
+    async function scanAll() {
+        const btn = document.getElementById('scan-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 spinner"></i> Scanning...';
+        
+        showProgress('Scanning system...', 0);
+        
+        try {
+            const response = await fetch('/api/cleaner/scan');
+            scanResults = await response.json();
+            
+            // Update temp files
+            document.getElementById('temp-size').textContent = scanResults.temp_files.total_size_formatted;
+            const tempList = document.getElementById('temp-files-list');
+            if (scanResults.temp_files.files.length > 0) {
+                tempList.innerHTML = scanResults.temp_files.files.slice(0, 20).map(f => `
+                    <div class="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-sm">
+                        <div class="flex items-center gap-2 truncate">
+                            <i data-lucide="${f.type === 'folder' ? 'folder' : 'file'}" class="w-4 h-4 text-gray-400"></i>
+                            <span class="truncate" title="${f.path}">${f.name}</span>
+                        </div>
+                        <span class="text-gray-500 ml-2">${f.size_formatted}</span>
+                    </div>
+                `).join('');
+            } else {
+                tempList.innerHTML = '<p class="text-gray-500 text-sm">No temporary files found</p>';
+            }
+            
+            // Update browser cache
+            document.getElementById('browser-size').textContent = scanResults.browser_cache.total_size_formatted;
+            const browsers = scanResults.browser_cache.browsers;
+            if (browsers.chrome) document.getElementById('chrome-size').textContent = browsers.chrome.size_formatted;
+            if (browsers.edge) document.getElementById('edge-size').textContent = browsers.edge.size_formatted;
+            if (browsers.firefox) document.getElementById('firefox-size').textContent = browsers.firefox.size_formatted;
+            
+            // Update total
+            document.getElementById('total-cleanable').textContent = scanResults.total_cleanable_formatted;
+            
+            // Enable clean button
+            document.getElementById('clean-btn').disabled = false;
+            
+            showProgress('Scan complete!', 100);
+            setTimeout(hideProgress, 1500);
+            
+            showToast('Scan complete', 'success');
+            lucide.createIcons();
+            
+        } catch (error) {
+            showToast('Scan failed: ' + error.message, 'error');
+            hideProgress();
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="search" class="w-5 h-5"></i> Scan System';
+            lucide.createIcons();
+        }
+    }
+
+    async function cleanAll() {
+        if (!confirm('This will clean all temporary files, browser cache, and empty the recycle bin. Continue?')) return;
+        
+        const btn = document.getElementById('clean-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 spinner"></i> Cleaning...';
+        
+        showProgress('Cleaning system...', 0);
+        
+        try {
+            const response = await fetch('/api/cleaner/clean', { method: 'POST' });
+            const result = await response.json();
+            
+            showProgress('Cleaning complete!', 100);
+            showToast(`Cleaned ${result.total_cleaned_formatted}`, 'success');
+            
+            // Refresh scan
+            setTimeout(() => {
+                hideProgress();
+                scanAll();
+                loadHistory();
+            }, 1000);
+            
+        } catch (error) {
+            showToast('Cleanup failed: ' + error.message, 'error');
+            hideProgress();
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="trash-2" class="w-5 h-5"></i> Clean All';
+            lucide.createIcons();
+        }
+    }
+
+    async function cleanTemp() {
+        if (!confirm('Clean all temporary files?')) return;
+        
+        try {
+            showToast('Cleaning temp files...', 'info');
+            const response = await fetch('/api/cleaner/clean/temp', { method: 'POST' });
+            const result = await response.json();
+            showToast(`Cleaned ${result.deleted_size_formatted}`, 'success');
+            scanAll();
+            loadHistory();
+        } catch (error) {
+            showToast('Failed to clean temp files', 'error');
+        }
+    }
+
+    async function cleanBrowser(browser = 'all') {
+        if (!confirm(`Clean ${browser === 'all' ? 'all browser' : browser} cache?`)) return;
+        
+        try {
+            showToast('Cleaning browser cache...', 'info');
+            const response = await fetch(`/api/cleaner/clean/browser?browser=${browser}`, { method: 'POST' });
+            const result = await response.json();
+            showToast(`Cleaned ${result.total_size_formatted}`, 'success');
+            scanAll();
+            loadHistory();
+        } catch (error) {
+            showToast('Failed to clean browser cache', 'error');
+        }
+    }
+
+    async function emptyRecycleBin() {
+        if (!confirm('Empty the Recycle Bin?')) return;
+        
+        try {
+            showToast('Emptying recycle bin...', 'info');
+            const response = await fetch('/api/cleaner/clean/recycle', { method: 'POST' });
+            const result = await response.json();
+            showToast(result.message, result.success ? 'success' : 'error');
+            loadHistory();
+        } catch (error) {
+            showToast('Failed to empty recycle bin', 'error');
+        }
+    }
+
+    async function loadHistory() {
+        try {
+            const response = await fetch('/api/cleaner/history?limit=10');
+            const data = await response.json();
+            
+            const tbody = document.getElementById('history-table');
+            if (data.history.length > 0) {
+                tbody.innerHTML = data.history.map(h => `
+                    <tr>
+                        <td class="py-3">${new Date(h.timestamp).toLocaleString()}</td>
+                        <td class="py-3 capitalize">${h.cleanup_type.replace('_', ' ')}</td>
+                        <td class="py-3">${h.files_count}</td>
+                        <td class="py-3">${formatBytes(h.size_cleaned)}</td>
+                        <td class="py-3">
+                            <span class="px-2 py-1 rounded text-xs ${h.status === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${h.status}</span>
+                        </td>
+                    </tr>
+                `).join('');
+                
+                if (data.history.length > 0) {
+                    document.getElementById('last-cleaned').textContent = new Date(data.history[0].timestamp).toLocaleDateString();
+                }
+            } else {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-gray-500">No cleanup history</td></tr>';
+            }
+        } catch (error) {
+            console.error('Failed to load history:', error);
+        }
+    }
+
+    function showProgress(text, percent) {
+        const container = document.getElementById('progress-container');
+        container.classList.remove('hidden');
+        document.getElementById('progress-text').textContent = text;
+        document.getElementById('progress-percent').textContent = percent + '%';
+        document.getElementById('progress-bar').style.width = percent + '%';
+    }
+
+    function hideProgress() {
+        document.getElementById('progress-container').classList.add('hidden');
+    }
+
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        loadHistory();
+    });
+</script>
+{% endblock %}

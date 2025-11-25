@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Services Manager - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.services">Gestor de Serviços</span>{% endblock %}
+{% block page_key %}nav.services{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Search and Filter -->
+    <div class="flex flex-wrap items-center gap-4">
+        <div class="flex-1 min-w-64">
+            <div class="relative">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                <input type="text" id="search-input" placeholder="Search services..." data-i18n-placeholder="search_services" 
+                       class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700"
+                       oninput="filterServices()">
+            </div>
+        </div>
+        <select id="status-filter" onchange="filterServices()" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+            <option value="" data-i18n="all_status">All Status</option>
+            <option value="Running" data-i18n="running">Running</option>
+            <option value="Stopped" data-i18n="stopped">Stopped</option>
+        </select>
+        <button onclick="loadServices()" class="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span data-i18n="refresh">Refresh</span>
+        </button>
+    </div>
+
+    <!-- Critical Services -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="shield" class="w-5 h-5 text-yellow-500"></i>
+            <span data-i18n="critical_services">Critical Services Status</span>
+        </h3>
+        <div id="critical-services" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <!-- Will be populated by JS -->
+        </div>
+    </div>
+
+    <!-- Services Table -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-semibold" data-i18n="all_services">All Services</h3>
+                <p class="text-sm text-gray-500"><span data-i18n="total">Total</span>: <span id="services-count">--</span></p>
+            </div>
+        </div>
+        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50 sticky top-0">
+                    <tr class="text-left text-gray-500 dark:text-gray-400">
+                        <th class="px-5 py-3 font-medium" data-i18n="name">Name</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="display_name">Display Name</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="status">Status</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="startup_type">Startup</th>
+                        <th class="px-5 py-3 font-medium" data-i18n="actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="services-table" class="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tr><td colspan="5" class="px-5 py-8 text-center text-gray-500">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let allServices = [];
+
+    async function loadServices() {
+        try {
+            const response = await fetch('/api/services/list');
+            const data = await response.json();
+            allServices = data.services || [];
+            
+            document.getElementById('services-count').textContent = allServices.length;
+            renderServices(allServices);
+            loadCriticalServices();
+        } catch (error) {
+            showToast('Failed to load services', 'error');
+        }
+    }
+
+    function renderServices(services) {
+        const tbody = document.getElementById('services-table');
+        
+        if (services.length > 0) {
+            tbody.innerHTML = services.map(s => `
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                    <td class="px-5 py-3 font-mono text-xs">${s.name}</td>
+                    <td class="px-5 py-3 font-medium">${s.display_name}</td>
+                    <td class="px-5 py-3">
+                        <span class="px-2 py-1 rounded text-xs ${s.status === 'Running' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-400'}">${s.status}</span>
+                    </td>
+                    <td class="px-5 py-3 text-gray-500">${s.start_type}</td>
+                    <td class="px-5 py-3">
+                        <div class="flex items-center gap-1">
+                            ${s.status !== 'Running' ? `
+                                <button onclick="controlService('${s.name}', 'start')" class="p-1.5 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded" title="Start">
+                                    <i data-lucide="play" class="w-4 h-4"></i>
+                                </button>
+                            ` : `
+                                <button onclick="controlService('${s.name}', 'stop')" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded" title="Stop">
+                                    <i data-lucide="square" class="w-4 h-4"></i>
+                                </button>
+                            `}
+                            <button onclick="controlService('${s.name}', 'restart')" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded" title="Restart">
+                                <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="5" class="px-5 py-8 text-center text-gray-500">No services found</td></tr>';
+        }
+        
+        lucide.createIcons();
+    }
+
+    async function loadCriticalServices() {
+        try {
+            const response = await fetch('/api/services/critical');
+            const data = await response.json();
+            
+            const container = document.getElementById('critical-services');
+            container.innerHTML = data.critical_services.map(s => `
+                <div class="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <span class="w-2 h-2 rounded-full ${s.status === 'Running' ? 'bg-green-500' : 'bg-red-500'}"></span>
+                    <span class="text-sm truncate" title="${s.name}">${s.name}</span>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error('Failed to load critical services:', error);
+        }
+    }
+
+    function filterServices() {
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const status = document.getElementById('status-filter').value;
+        
+        let filtered = allServices;
+        
+        if (search) {
+            filtered = filtered.filter(s => 
+                s.name.toLowerCase().includes(search) || 
+                s.display_name.toLowerCase().includes(search)
+            );
+        }
+        
+        if (status) {
+            filtered = filtered.filter(s => s.status === status);
+        }
+        
+        renderServices(filtered);
+    }
+
+    async function controlService(name, action) {
+        const actionText = action === 'start' ? 'Starting' : action === 'stop' ? 'Stopping' : 'Restarting';
+        showToast(`${actionText} ${name}...`, 'info');
+        
+        try {
+            const response = await fetch(`/api/services/${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+            const result = await response.json();
+            
+            if (result.success) {
+                showToast(result.message, 'success');
+                setTimeout(loadServices, 1000);
+            } else {
+                showToast(result.message, 'error');
+            }
+        } catch (error) {
+            showToast(`Failed to ${action} service`, 'error');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadServices);
+</script>
+{% endblock %}

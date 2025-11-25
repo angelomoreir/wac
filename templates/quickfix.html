@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Quick Fix - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.quickfix">Reparação Rápida</span>{% endblock %}
+{% block page_key %}nav.quickfix{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Network Fixes -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="wifi" class="w-5 h-5 text-blue-500"></i>
+            <span data-i18n="network_repairs">Network Repairs</span>
+        </h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <button onclick="quickAction('/api/quickfix/dns/flush', 'POST', 'Flushing DNS...')" class="flex flex-col items-center gap-2 p-4 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                <i data-lucide="refresh-cw" class="w-6 h-6 text-blue-600"></i>
+                <span class="text-sm font-medium" data-i18n="flush_dns">Flush DNS</span>
+            </button>
+            <button onclick="quickAction('/api/quickfix/network/reset', 'POST', 'Resetting network...')" class="flex flex-col items-center gap-2 p-4 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                <i data-lucide="router" class="w-6 h-6 text-green-600"></i>
+                <span class="text-sm font-medium" data-i18n="reset_network">Reset Network</span>
+            </button>
+            <button onclick="quickAction('/api/quickfix/network/restart-services', 'POST', 'Restarting services...')" class="flex flex-col items-center gap-2 p-4 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                <i data-lucide="server" class="w-6 h-6 text-purple-600"></i>
+                <span class="text-sm font-medium" data-i18n="restart_services">Restart Services</span>
+            </button>
+            <button onclick="quickAction('/api/quickfix/windows-update/clear-cache', 'POST', 'Clearing WU cache...')" class="flex flex-col items-center gap-2 p-4 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                <i data-lucide="download" class="w-6 h-6 text-orange-600"></i>
+                <span class="text-sm font-medium" data-i18n="clear_wu_cache">Clear WU Cache</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- System Repairs -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4" data-i18n="sfc_scan">SFC Scan</h3>
+            <p class="text-sm text-gray-500 mb-4" data-i18n="sfc_desc">System File Checker - scans and repairs system files</p>
+            <button onclick="runRepairTool('sfc')" id="sfc-btn" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg" data-i18n="run_scan">Run SFC</button>
+            <div id="sfc-progress" class="hidden mt-3">
+                <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full"><div id="sfc-bar" class="h-full bg-blue-500 rounded-full" style="width:0%"></div></div>
+                <p id="sfc-status" class="text-xs text-gray-500 mt-1">Starting...</p>
+            </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4" data-i18n="dism_repair">DISM Repair</h3>
+            <p class="text-sm text-gray-500 mb-4" data-i18n="dism_desc">Deployment Image Service - repairs Windows image</p>
+            <button onclick="runRepairTool('dism')" id="dism-btn" class="w-full py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg" data-i18n="run_repair">Run DISM</button>
+            <div id="dism-progress" class="hidden mt-3">
+                <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full"><div id="dism-bar" class="h-full bg-purple-500 rounded-full" style="width:0%"></div></div>
+                <p id="dism-status" class="text-xs text-gray-500 mt-1">Starting...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Other Tools -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="save" class="w-5 h-5 text-green-500"></i>
+                <span data-i18n="system_restore">System Restore</span>
+            </h3>
+            <button onclick="createRestorePoint()" class="w-full py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg mb-3" data-i18n="create_restore">Create Restore Point</button>
+            <div id="restore-points" class="space-y-2 max-h-40 overflow-y-auto text-sm"></div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="zap" class="w-5 h-5 text-yellow-500"></i>
+                <span data-i18n="quick_actions">Quick Actions</span>
+            </h3>
+            <div class="space-y-2">
+                <button onclick="quickAction('/api/quickfix/icon-cache/clear', 'POST', 'Clearing icon cache...')" class="w-full text-left p-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                    <span class="font-medium" data-i18n="clear_icon_cache">Clear Icon Cache</span>
+                    <p class="text-xs text-gray-500" data-i18n="clear_icon_desc">Fix broken icons</p>
+                </button>
+                <button onclick="quickAction('/api/quickfix/chkdsk?drive=C:', 'POST', 'Running disk check...')" class="w-full text-left p-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+                    <span class="font-medium" data-i18n="check_disk">Check Disk</span>
+                    <p class="text-xs text-gray-500" data-i18n="check_disk_desc">Scan drive for errors</p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Log -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4" data-i18n="output_log">Output Log</h3>
+        <div id="log" class="bg-gray-900 text-green-400 font-mono text-xs p-4 rounded-lg h-40 overflow-y-auto" data-i18n="ready">Ready...</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function log(msg, type='info') {
+    const el = document.getElementById('log');
+    const color = type === 'error' ? 'text-red-400' : type === 'success' ? 'text-green-400' : 'text-gray-400';
+    el.innerHTML += `<p class="${color}">[${new Date().toLocaleTimeString()}] ${msg}</p>`;
+    el.scrollTop = el.scrollHeight;
+}
+
+async function quickAction(url, method, msg) {
+    log(msg);
+    showToast(msg, 'info');
+    try {
+        const res = await fetch(url, { method });
+        const data = await res.json();
+        log(data.message, data.success ? 'success' : 'error');
+        showToast(data.message, data.success ? 'success' : 'error');
+    } catch (e) {
+        log('Error: ' + e.message, 'error');
+        showToast('Operation failed', 'error');
+    }
+}
+
+async function runRepairTool(tool) {
+    const btn = document.getElementById(tool + '-btn');
+    btn.disabled = true;
+    document.getElementById(tool + '-progress').classList.remove('hidden');
+    log(`Starting ${tool.toUpperCase()}...`);
+    
+    try {
+        const es = new EventSource(`/api/quickfix/${tool}/${tool === 'sfc' ? 'scan' : 'repair'}`);
+        es.onmessage = (e) => {
+            const d = JSON.parse(e.data);
+            if (d.progress >= 0) document.getElementById(tool + '-bar').style.width = d.progress + '%';
+            document.getElementById(tool + '-status').textContent = d.message;
+            if (d.status === 'completed' || d.status === 'error') {
+                es.close();
+                btn.disabled = false;
+                log(`${tool.toUpperCase()} ${d.success ? 'completed' : 'failed'}`, d.success ? 'success' : 'error');
+            }
+        };
+        es.onerror = () => { es.close(); btn.disabled = false; };
+    } catch (e) {
+        btn.disabled = false;
+        log('Error: ' + e.message, 'error');
+    }
+}
+
+async function createRestorePoint() {
+    showToast('Creating restore point...', 'info');
+    log('Creating system restore point...');
+    try {
+        const res = await fetch('/api/quickfix/restore-point/create', {
+            method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'
+        });
+        const data = await res.json();
+        log(data.message, data.success ? 'success' : 'error');
+        showToast(data.message, data.success ? 'success' : 'error');
+        loadRestorePoints();
+    } catch (e) {
+        log('Error: ' + e.message, 'error');
+    }
+}
+
+async function loadRestorePoints() {
+    try {
+        const res = await fetch('/api/quickfix/restore-point/list');
+        const data = await res.json();
+        const el = document.getElementById('restore-points');
+        if (data.restore_points?.length) {
+            el.innerHTML = data.restore_points.slice(0, 5).map(p => 
+                `<div class="p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-xs">${p.Description || 'Restore Point'} - ${p.CreationTime || ''}</div>`
+            ).join('');
+        } else {
+            el.innerHTML = '<p class="text-gray-500 text-xs">No restore points found</p>';
+        }
+    } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', loadRestorePoints);
+</script>
+{% endblock %}

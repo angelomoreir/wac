@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% block title %}Segurança - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.security">Segurança</span>{% endblock %}
+{% block page_key %}nav.security{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Windows Updates -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="download" class="w-5 h-5 text-blue-500"></i>
+                <span data-i18n="windows_updates">Atualizações Windows</span>
+            </h3>
+            <button onclick="checkUpdates()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span data-i18n="check_updates">Verificar</span>
+            </button>
+        </div>
+        <div id="updates-status" class="mb-4">
+            <div class="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="text-center flex-1">
+                    <p class="text-2xl font-bold text-blue-600" id="update-count">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="pending_updates">Atualizações Pendentes</p>
+                </div>
+                <div class="text-center flex-1">
+                    <p class="text-2xl font-bold" id="reboot-status">--</p>
+                    <p class="text-sm text-gray-500" data-i18n="reboot_required">Reinício Pendente</p>
+                </div>
+            </div>
+        </div>
+        <div id="updates-list" class="space-y-2 max-h-64 overflow-y-auto">
+            <p class="text-gray-500 text-center py-2" data-i18n="click_check">Clique em Verificar para procurar atualizações</p>
+        </div>
+    </div>
+
+    <!-- Windows Defender -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-green-500"></i>
+                <span data-i18n="windows_defender">Windows Defender</span>
+            </h3>
+            <button onclick="loadDefenderStatus()" class="text-sm text-primary-600 hover:text-primary-700">
+                <i data-lucide="refresh-cw" class="w-4 h-4 inline"></i>
+            </button>
+        </div>
+        <div id="defender-status" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-4">
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div id="av-status" class="text-2xl mb-1">--</div>
+                <p class="text-xs text-gray-500" data-i18n="antivirus">Antivírus</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div id="rt-status" class="text-2xl mb-1">--</div>
+                <p class="text-xs text-gray-500" data-i18n="realtime_protection">Proteção Real-time</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <p class="text-lg font-bold text-gray-600" id="last-scan">--</p>
+                <p class="text-xs text-gray-500" data-i18n="last_quick_scan">Último Scan Rápido</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <p class="text-sm font-mono text-gray-600" id="sig-version">--</p>
+                <p class="text-xs text-gray-500" data-i18n="signatures">Assinaturas</p>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button onclick="startQuickScan()" class="flex-1 sm:flex-none px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg flex items-center justify-center gap-2 text-sm">
+                <i data-lucide="scan" class="w-4 h-4"></i>
+                <span data-i18n="quick_scan">Scan Rápido</span>
+            </button>
+            <button onclick="startFullScan()" class="flex-1 sm:flex-none px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg flex items-center justify-center gap-2 text-sm">
+                <i data-lucide="scan-search" class="w-4 h-4"></i>
+                <span data-i18n="full_scan">Scan Completo</span>
+            </button>
+            <button onclick="updateSignatures()" class="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center gap-2 text-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span data-i18n="update_signatures">Atualizar Assinaturas</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Firewall -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="flame" class="w-5 h-5 text-orange-500"></i>
+                <span data-i18n="firewall">Firewall</span>
+            </h3>
+            <button onclick="loadFirewallStatus()" class="text-sm text-primary-600 hover:text-primary-700">
+                <i data-lucide="refresh-cw" class="w-4 h-4 inline"></i>
+            </button>
+        </div>
+        <div id="firewall-profiles" class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+            <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Domain</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="fw-domain" class="sr-only peer" onchange="toggleFirewall('Domain', this.checked)">
+                        <div class="w-11 h-6 bg-gray-300 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                    </label>
+                </div>
+                <p class="text-xs text-gray-500" id="fw-domain-info">--</p>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Private</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="fw-private" class="sr-only peer" onchange="toggleFirewall('Private', this.checked)">
+                        <div class="w-11 h-6 bg-gray-300 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                    </label>
+                </div>
+                <p class="text-xs text-gray-500" id="fw-private-info">--</p>
+            </div>
+            <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-medium">Public</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="fw-public" class="sr-only peer" onchange="toggleFirewall('Public', this.checked)">
+                        <div class="w-11 h-6 bg-gray-300 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                    </label>
+                </div>
+                <p class="text-xs text-gray-500" id="fw-public-info">--</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="eye-off" class="w-5 h-5 text-purple-500"></i>
+                <span data-i18n="privacy">Privacidade</span>
+            </h3>
+            <div class="flex gap-2">
+                <select id="privacy-preset" class="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                    <option value="">Preset...</option>
+                    <option value="minimal">Mínimo</option>
+                    <option value="balanced">Equilibrado</option>
+                    <option value="maximum">Máximo</option>
+                </select>
+                <button onclick="applyPrivacyPreset()" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-sm rounded-lg">
+                    <span data-i18n="apply">Aplicar</span>
+                </button>
+            </div>
+        </div>
+        <div id="privacy-settings" class="space-y-3">
+            <p class="text-gray-500 text-center py-4" data-i18n="loading">A carregar...</p>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <button onclick="clearTelemetry()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg flex items-center gap-2">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span data-i18n="clear_telemetry">Limpar Dados de Telemetria</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API = '/api/security';
+
+// ============== WINDOWS UPDATES ==============
+async function checkUpdates() {
+    showToast('A verificar atualizações...', 'info');
+    document.getElementById('updates-list').innerHTML = '<p class="text-gray-500 text-center py-4"><i data-lucide="loader" class="w-5 h-5 inline animate-spin"></i> A verificar...</p>';
+    lucide.createIcons();
+    
+    try {
+        const res = await fetch(`${API}/updates/check`);
+        const data = await res.json();
+        
+        document.getElementById('update-count').textContent = data.update_count || 0;
+        document.getElementById('reboot-status').textContent = data.pending_reboot ? '⚠️ Sim' : '✓ Não';
+        document.getElementById('reboot-status').className = `text-2xl font-bold ${data.pending_reboot ? 'text-orange-500' : 'text-green-500'}`;
+        
+        if (data.updates && data.updates.length > 0) {
+            document.getElementById('updates-list').innerHTML = data.updates.map(u => `
+                <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <p class="font-medium text-sm">${u.title}</p>
+                            <p class="text-xs text-gray-500">${u.kb ? 'KB' + u.kb : ''} • ${u.size_mb} MB • ${u.severity}</p>
+                        </div>
+                        ${u.downloaded ? '<span class="text-xs text-green-500">✓ Downloaded</span>' : ''}
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            document.getElementById('updates-list').innerHTML = '<p class="text-green-500 text-center py-4">✓ Sistema atualizado</p>';
+        }
+        
+        showToast(`${data.update_count || 0} atualizações encontradas`, 'success');
+    } catch (e) {
+        showToast('Erro ao verificar atualizações', 'error');
+    }
+}
+
+// ============== WINDOWS DEFENDER ==============
+async function loadDefenderStatus() {
+    try {
+        const res = await fetch(`${API}/defender/status`);
+        const data = await res.json();
+        
+        if (data.success) {
+            const s = data.status;
+            document.getElementById('av-status').innerHTML = s.antivirus_enabled ? 
+                '<span class="text-green-500">✓</span>' : '<span class="text-red-500">✗</span>';
+            document.getElementById('rt-status').innerHTML = s.realtime_protection ? 
+                '<span class="text-green-500">✓</span>' : '<span class="text-red-500">✗</span>';
+            document.getElementById('last-scan').textContent = s.quick_scan_age_days >= 0 ? 
+                `${s.quick_scan_age_days} dias` : '--';
+            document.getElementById('sig-version').textContent = s.signature_version || '--';
+        }
+    } catch (e) {
+        console.error('Error loading defender status:', e);
+    }
+}
+
+async function startQuickScan() {
+    showToast('A iniciar scan rápido...', 'info');
+    try {
+        const res = await fetch(`${API}/defender/scan/quick`, { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || 'Scan iniciado', data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast('Erro ao iniciar scan', 'error');
+    }
+}
+
+async function startFullScan() {
+    showToast('A iniciar scan completo...', 'info');
+    try {
+        const res = await fetch(`${API}/defender/scan/full`, { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || 'Scan iniciado', data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast('Erro ao iniciar scan', 'error');
+    }
+}
+
+async function updateSignatures() {
+    showToast('A atualizar assinaturas...', 'info');
+    try {
+        const res = await fetch(`${API}/defender/update`, { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || 'Concluído', data.success ? 'success' : 'error');
+        if (data.success) loadDefenderStatus();
+    } catch (e) {
+        showToast('Erro ao atualizar', 'error');
+    }
+}
+
+// ============== FIREWALL ==============
+async function loadFirewallStatus() {
+    try {
+        const res = await fetch(`${API}/firewall/status`);
+        const data = await res.json();
+        
+        if (data.success) {
+            ['domain', 'private', 'public'].forEach(p => {
+                const profile = data.profiles[p];
+                if (profile) {
+                    document.getElementById(`fw-${p}`).checked = profile.enabled;
+                    document.getElementById(`fw-${p}-info`).textContent = 
+                        `In: ${profile.inbound} | Out: ${profile.outbound}`;
+                }
+            });
+        }
+    } catch (e) {
+        console.error('Error loading firewall:', e);
+    }
+}
+
+async function toggleFirewall(profile, enabled) {
+    try {
+        const res = await fetch(`${API}/firewall/profile`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ profile, enabled })
+        });
+        const data = await res.json();
+        showToast(data.message || `Firewall ${profile} ${enabled ? 'ativado' : 'desativado'}`, 
+                  data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast('Erro ao alterar firewall', 'error');
+    }
+}
+
+// ============== PRIVACY ==============
+async function loadPrivacySettings() {
+    try {
+        const res = await fetch(`${API}/privacy/settings`);
+        const data = await res.json();
+        
+        if (data.success) {
+            document.getElementById('privacy-settings').innerHTML = data.settings.map(s => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                    <div>
+                        <p class="font-medium">${s.name}</p>
+                        <p class="text-xs text-gray-500">${s.description}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs ${s.enabled ? 'text-orange-500' : 'text-green-500'}">
+                            ${s.enabled ? 'Ativo' : 'Desativado'}
+                        </span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" class="sr-only peer" 
+                                   ${s.enabled ? 'checked' : ''} 
+                                   onchange="togglePrivacy('${s.id}', !this.checked)">
+                            <div class="w-11 h-6 bg-green-500 peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+        }
+    } catch (e) {
+        console.error('Error loading privacy:', e);
+    }
+}
+
+async function togglePrivacy(settingId, disable) {
+    try {
+        const res = await fetch(`${API}/privacy/setting`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ setting_id: settingId, disable })
+        });
+        const data = await res.json();
+        showToast(data.message || 'Configuração alterada', data.success ? 'success' : 'error');
+        loadPrivacySettings();
+    } catch (e) {
+        showToast('Erro ao alterar configuração', 'error');
+    }
+}
+
+async function applyPrivacyPreset() {
+    const preset = document.getElementById('privacy-preset').value;
+    if (!preset) return;
+    
+    showToast(`A aplicar preset ${preset}...`, 'info');
+    try {
+        const res = await fetch(`${API}/privacy/preset`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ preset })
+        });
+        const data = await res.json();
+        showToast(data.message || 'Preset aplicado', data.success ? 'success' : 'error');
+        loadPrivacySettings();
+    } catch (e) {
+        showToast('Erro ao aplicar preset', 'error');
+    }
+}
+
+async function clearTelemetry() {
+    if (!confirm('Limpar dados de telemetria e desativar serviços de tracking?')) return;
+    
+    showToast('A limpar telemetria...', 'info');
+    try {
+        const res = await fetch(`${API}/privacy/clear-telemetry`, { method: 'POST' });
+        const data = await res.json();
+        showToast(`Limpos: ${data.cleared?.length || 0} itens`, data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast('Erro ao limpar telemetria', 'error');
+    }
+}
+
+// Load all on page load
+document.addEventListener('DOMContentLoaded', () => {
+    loadDefenderStatus();
+    loadFirewallStatus();
+    loadPrivacySettings();
+});
+</script>
+{% endblock %}

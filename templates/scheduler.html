@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Scheduler - QCS{% endblock %}
+{% block page_title %}<span data-i18n="nav.scheduler">Agendador</span>{% endblock %}
+{% block page_key %}nav.scheduler{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Create Task -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5 text-green-500"></i>
+            <span data-i18n="create_task">Create Scheduled Task</span>
+        </h3>
+        <form id="create-task-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1" data-i18n="task_name">Task Name</label>
+                <input type="text" id="task-name" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700" required placeholder="MyCleanupTask">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1" data-i18n="schedule">Schedule</label>
+                <select id="task-schedule" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700">
+                    <option value="daily" data-i18n="daily">Daily (3:00 AM)</option>
+                    <option value="weekly" data-i18n="weekly">Weekly (Monday)</option>
+                    <option value="monthly" data-i18n="monthly">Monthly (1st)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1" data-i18n="cleanup_types">Cleanup Types</label>
+                <div class="flex flex-wrap gap-2 mt-1">
+                    <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="temp" checked class="cleanup-type rounded"> <span data-i18n="temp">Temp</span></label>
+                    <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="browser" checked class="cleanup-type rounded"> <span data-i18n="browser">Browser</span></label>
+                    <label class="flex items-center gap-1 text-sm"><input type="checkbox" value="recycle" class="cleanup-type rounded"> <span data-i18n="recycle">Recycle</span></label>
+                </div>
+            </div>
+            <div class="flex items-end">
+                <button type="submit" class="w-full py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg" data-i18n="create_task">Create Task</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Scheduled Tasks -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold flex items-center gap-2">
+                <i data-lucide="calendar-clock" class="w-5 h-5 text-primary-500"></i>
+                <span data-i18n="scheduled_tasks">Scheduled Tasks</span>
+            </h3>
+            <button onclick="loadTasks()" class="text-sm text-primary-600 hover:text-primary-700 flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
+            </button>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-500 border-b border-gray-200 dark:border-gray-700">
+                        <th class="pb-3 font-medium" data-i18n="name">Name</th>
+                        <th class="pb-3 font-medium" data-i18n="status">Status</th>
+                        <th class="pb-3 font-medium" data-i18n="next_run">Next Run</th>
+                        <th class="pb-3 font-medium" data-i18n="last_run">Last Run</th>
+                        <th class="pb-3 font-medium" data-i18n="actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tasks-table" class="divide-y divide-gray-100 dark:divide-gray-700">
+                    <tr><td colspan="5" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Info -->
+    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
+        <div class="flex items-start gap-3">
+            <i data-lucide="info" class="w-5 h-5 text-blue-600 mt-0.5"></i>
+            <div>
+                <h4 class="font-medium text-blue-800 dark:text-blue-200" data-i18n="about_tasks">About Scheduled Tasks</h4>
+                <p class="text-sm text-blue-700 dark:text-blue-300" data-i18n="about_desc">Tasks are created using Windows Task Scheduler and will run even when this application is closed. Tasks with prefix "QCS_" are managed by this application.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadTasks() {
+    try {
+        const res = await fetch('/api/scheduler/tasks');
+        const data = await res.json();
+        const tbody = document.getElementById('tasks-table');
+        
+        const tasks = data.windows_tasks || [];
+        if (tasks.length > 0) {
+            tbody.innerHTML = tasks.map(t => `
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                    <td class="py-3 font-medium">${t.name}</td>
+                    <td class="py-3"><span class="px-2 py-1 rounded text-xs ${t.status === 'Ready' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}">${t.status}</span></td>
+                    <td class="py-3 text-gray-500">${t.next_run || '-'}</td>
+                    <td class="py-3 text-gray-500">${t.last_run || '-'}</td>
+                    <td class="py-3">
+                        <div class="flex items-center gap-2">
+                            <button onclick="runTask('${t.name}')" class="text-blue-600 hover:text-blue-700 text-xs">Run</button>
+                            <button onclick="deleteTask('${t.name}')" class="text-red-600 hover:text-red-700 text-xs">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-gray-500">No scheduled tasks found</td></tr>';
+        }
+    } catch (e) {
+        showToast('Failed to load tasks', 'error');
+    }
+}
+
+document.getElementById('create-task-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const name = document.getElementById('task-name').value;
+    const schedule = document.getElementById('task-schedule').value;
+    const types = Array.from(document.querySelectorAll('.cleanup-type:checked')).map(c => c.value);
+    
+    if (types.length === 0) {
+        showToast('Select at least one cleanup type', 'error');
+        return;
+    }
+    
+    try {
+        const res = await fetch('/api/scheduler/tasks/create', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ name, schedule, cleanup_types: types })
+        });
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+        if (data.success) {
+            document.getElementById('task-name').value = '';
+            loadTasks();
+        }
+    } catch (e) {
+        showToast('Failed to create task', 'error');
+    }
+});
+
+async function runTask(name) {
+    try {
+        const res = await fetch('/api/scheduler/tasks/run', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ task_name: name })
+        });
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+    } catch (e) {
+        showToast('Failed to run task', 'error');
+    }
+}
+
+async function deleteTask(name) {
+    if (!confirm('Delete this scheduled task?')) return;
+    
+    try {
+        const res = await fetch(`/api/scheduler/tasks/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        const data = await res.json();
+        showToast(data.message, data.success ? 'success' : 'error');
+        loadTasks();
+    } catch (e) {
+        showToast('Failed to delete task', 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadTasks);
+</script>
+{% endblock %}

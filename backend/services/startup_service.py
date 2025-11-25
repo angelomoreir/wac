@@ -1,28 +1,42 @@
 """
 Windows Startup Manager Service
 """
-import winreg
 import os
+import platform
 from typing import Dict, Any, List
 from datetime import datetime
 from backend.database import log_action, save_startup_backup, get_startup_backups
+
+# Windows-specific imports
+IS_WINDOWS = platform.system() == "Windows"
+if IS_WINDOWS:
+    import winreg
 
 
 class StartupService:
     """Service for managing Windows startup programs"""
     
-    STARTUP_LOCATIONS = [
-        (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", "HKCU\\Run"),
-        (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce", "HKCU\\RunOnce"),
-        (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Run", "HKLM\\Run"),
-        (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\RunOnce", "HKLM\\RunOnce"),
-    ]
+    STARTUP_LOCATIONS = []
+    
+    @classmethod
+    def _init_locations(cls):
+        if IS_WINDOWS and not cls.STARTUP_LOCATIONS:
+            cls.STARTUP_LOCATIONS = [
+                (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", "HKCU\\Run"),
+                (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce", "HKCU\\RunOnce"),
+                (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Run", "HKLM\\Run"),
+                (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\RunOnce", "HKLM\\RunOnce"),
+            ]
     
     DISABLED_SUFFIX = ".disabled"
     
     @staticmethod
     def list_startup_programs() -> Dict[str, Any]:
         """List all startup programs from registry"""
+        if not IS_WINDOWS:
+            return {"programs": [], "count": 0, "message": "Only available on Windows"}
+        
+        StartupService._init_locations()
         programs = []
         
         for hkey, path, location_name in StartupService.STARTUP_LOCATIONS:
@@ -76,6 +90,10 @@ class StartupService:
     @staticmethod
     def toggle_startup_program(name: str, location: str, enable: bool) -> Dict[str, Any]:
         """Enable or disable a startup program"""
+        if not IS_WINDOWS:
+            return {"success": False, "message": "Only available on Windows"}
+        
+        StartupService._init_locations()
         try:
             if location == "Startup Folder":
                 return StartupService._toggle_folder_startup(name, enable)
@@ -196,6 +214,9 @@ class StartupService:
     @staticmethod
     def add_startup_program(name: str, path: str, current_user: bool = True) -> Dict[str, Any]:
         """Add a new startup program"""
+        if not IS_WINDOWS:
+            return {"success": False, "message": "Only available on Windows"}
+        
         try:
             hkey = winreg.HKEY_CURRENT_USER if current_user else winreg.HKEY_LOCAL_MACHINE
             reg_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -215,6 +236,10 @@ class StartupService:
     @staticmethod
     def remove_startup_program(name: str, location: str) -> Dict[str, Any]:
         """Remove a startup program"""
+        if not IS_WINDOWS:
+            return {"success": False, "message": "Only available on Windows"}
+        
+        StartupService._init_locations()
         try:
             if location == "Startup Folder":
                 startup_folder = os.path.join(os.environ.get("APPDATA", ""), 

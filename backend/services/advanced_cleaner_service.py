@@ -5,11 +5,15 @@ import os
 import hashlib
 import subprocess
 import json
-import winreg
+import platform
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from collections import defaultdict
 from backend.database import log_action
+
+IS_WINDOWS = platform.system() == "Windows"
+if IS_WINDOWS:
+    import winreg
 
 
 class AdvancedCleanerService:

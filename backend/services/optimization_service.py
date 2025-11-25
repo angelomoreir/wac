@@ -3,9 +3,13 @@ System Optimization Service - Defrag, TRIM, Pagefile, Performance Tweaks
 """
 import subprocess
 import os
-import winreg
+import platform
 from typing import Dict, Any, List
 from backend.database import log_action
+
+IS_WINDOWS = platform.system() == "Windows"
+if IS_WINDOWS:
+    import winreg
 
 
 class OptimizationService:

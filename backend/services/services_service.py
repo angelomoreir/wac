@@ -2,8 +2,11 @@
 Windows Services Manager Service
 """
 import subprocess
+import platform
 from typing import Dict, Any, List
 from backend.database import log_action
+
+IS_WINDOWS = platform.system() == "Windows"
 
 
 class ServicesService:
@@ -12,6 +15,9 @@ class ServicesService:
     @staticmethod
     def list_services() -> Dict[str, Any]:
         """List all Windows services"""
+        if not IS_WINDOWS:
+            return {"services": [], "count": 0, "message": "Only available on Windows"}
+        
         try:
             result = subprocess.run(
                 ['powershell', '-Command', 
